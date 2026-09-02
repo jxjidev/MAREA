@@ -9,7 +9,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.1.0',
+      versao: '0.1.1',
       horario: new Date().toISOString(),
     });
   });
