@@ -26,6 +26,10 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Gerar cliente Prisma
+        working-directory: backend
+        run: npx prisma generate
+
       - name: Testes e cobertura
         working-directory: backend
         run: npm run test:coverage
@@ -51,6 +55,10 @@ jobs:
       - name: Instalar dependências
         working-directory: backend
         run: npm ci
+
+      - name: Gerar cliente Prisma
+        working-directory: backend
+        run: npx prisma generate
 
       - name: Gerar cobertura
         working-directory: backend
