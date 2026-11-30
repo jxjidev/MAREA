@@ -1,0 +1,96 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { prisma } from './prisma.js';
+import {
+  USUARIO_DEMO,
+  registrarSono,
+  listarSono,
+  registrarHidratacao,
+  listarHidratacao,
+  registrarHumor,
+  listarHumor,
+  carregarRegistrosParaRegras,
+} from './registros.js';
+
+describe('Repositório de registros', () => {
+  beforeAll(async () => {
+    await prisma.usuario.upsert({
+      where: { id: USUARIO_DEMO },
+      update: {},
+      create: {
+        id: USUARIO_DEMO,
+        email: 'demo@marea.app',
+        senhaHash: 'teste',
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await prisma.registroSono.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+    await prisma.registroHidratacao.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+    await prisma.registroHumor.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+    await prisma.$disconnect();
+  });
+
+  it('grava um registro de sono com a duração calculada', async () => {
+    const registro = await registrarSono({
+      dataReferencia: '2026-11-10',
+      horaDormir: '23:00',
+      horaAcordar: '07:00',
+    });
+
+    expect(registro.duracaoMin).toBe(480);
+    expect(registro.usuarioId).toBe(USUARIO_DEMO);
+  });
+
+  it('atualiza o registro de sono em vez de duplicar na mesma data', async () => {
+    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '23:00', horaAcordar: '07:00' });
+    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '00:00', horaAcordar: '06:00' });
+
+    const lista = await listarSono();
+    const doDia = lista.filter((r) => r.dataReferencia.toISOString().startsWith('2026-11-11'));
+
+    expect(doDia).toHaveLength(1);
+    expect(doDia[0].duracaoMin).toBe(360);
+  });
+
+  it('rejeita horário inválido ao registrar sono', async () => {
+    await expect(
+      registrarSono({ dataReferencia: '2026-11-12', horaDormir: '25:00', horaAcordar: '07:00' }),
+    ).rejects.toThrow();
+  });
+
+  it('grava e lista hidratação', async () => {
+    await registrarHidratacao({ dataReferencia: '2026-11-10', quantidadeMl: 1800 });
+
+    const lista = await listarHidratacao();
+
+    expect(lista.some((r) => r.quantidadeMl === 1800)).toBe(true);
+  });
+
+  it('grava e lista humor', async () => {
+    await registrarHumor({ dataReferencia: '2026-11-10', nivel: 4, observacao: 'teste' });
+
+    const lista = await listarHumor();
+
+    expect(lista.some((r) => r.nivel === 4)).toBe(true);
+  });
+
+  it('rejeita nível de humor fora da escala', async () => {
+    await expect(
+      registrarHumor({ dataReferencia: '2026-11-13', nivel: 9 }),
+    ).rejects.toThrow();
+  });
+
+  it('carrega os registros no formato que as regras esperam', async () => {
+    const registros = await carregarRegistrosParaRegras();
+
+    expect(Array.isArray(registros.sono)).toBe(true);
+    expect(Array.isArray(registros.humor)).toBe(true);
+    expect(Array.isArray(registros.todos)).toBe(true);
+
+    if (registros.sono.length > 0) {
+      expect(typeof registros.sono[0].dataReferencia).toBe('string');
+      expect(registros.sono[0].dataReferencia).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+});

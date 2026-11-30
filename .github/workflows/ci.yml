@@ -6,10 +6,28 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  DATABASE_URL: postgresql://marea:marea_teste@localhost:5432/marea_test
+
 jobs:
   backend:
     name: Backend — testes e cobertura
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: marea
+          POSTGRES_PASSWORD: marea_teste
+          POSTGRES_DB: marea_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -30,6 +48,10 @@ jobs:
         working-directory: backend
         run: npx prisma generate
 
+      - name: Preparar banco de teste
+        working-directory: backend
+        run: npx prisma migrate deploy
+
       - name: Testes e cobertura
         working-directory: backend
         run: npm run test:coverage
@@ -38,6 +60,21 @@ jobs:
     name: Análise estática — SonarCloud
     runs-on: ubuntu-latest
     needs: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: marea
+          POSTGRES_PASSWORD: marea_teste
+          POSTGRES_DB: marea_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -59,6 +96,10 @@ jobs:
       - name: Gerar cliente Prisma
         working-directory: backend
         run: npx prisma generate
+
+      - name: Preparar banco de teste
+        working-directory: backend
+        run: npx prisma migrate deploy
 
       - name: Gerar cobertura
         working-directory: backend
