@@ -2,280 +2,1166 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F8FE" id="corDaBarra">
+<meta name="description" content="Registro diário de sono, humor, hidratação e medicação.">
 <title>MAREA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --mar: #1c5d7a; --fundo: #f4f8fa; --borda: #d4e2e8; }
-  * { box-sizing: border-box; }
+  /* ---------------------------------------------------------------
+     Tema claro é o padrão. O escuro entra sozinho quando o sistema
+     pede, e pode ser forçado nos dois sentidos pelo Perfil:
+       data-tema="claro"  → claro sempre
+       data-tema="escuro" → escuro sempre
+       sem atributo       → acompanha o sistema
+     --------------------------------------------------------------- */
+
+  :root {
+    --fundo: #F4F8FE;
+    --superficie: #FFFFFF;
+    --cartao: #E8F1FC;
+    --cartao-hover: #DCE9FA;
+    --borda: #D3E4F8;
+    --divisor: #E9F0FA;
+
+    --tinta: #16243D;
+    --tinta-2: #5C738F;
+    --tinta-3: #5E7596;
+
+    --azul: #2C6BD8;
+    --azul-forte: #1E4FA8;
+    --icone: #2C6BD8;
+
+    --ok: #2E9E78;
+    --aviso: #9C6219;
+    --aviso-fundo: #FDF2E3;
+    --erro: #C0392B;
+
+    --falta-fundo: #F7EFE0;
+    --falta-borda: #D9BE8E;
+    --falta-tinta: #6B4E1E;
+
+    --grafico-linha: #2C6BD8;
+    --grafico-area: #4D8BE8;
+    --grafico-referencia: #93A7BF;
+
+    --onda-1: #DCEAFB;
+    --onda-2: #C9DFF8;
+    --onda-3: #B6D3F4;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tema="claro"]) {
+      --fundo: #121C2E;
+      --superficie: #1E2A42;
+      --cartao: #1E2A42;
+      --cartao-hover: #25334F;
+      --borda: #2C3B58;
+      --divisor: #24314B;
+
+      --tinta: #E9F0FA;
+      --tinta-2: #8CA0BF;
+      --tinta-3: #8CA0BF;
+
+      --azul: #2C6BD8;
+      --azul-forte: #3B7BE8;
+      --icone: #7FA8EE;
+
+      --ok: #4FBF96;
+      --aviso: #E0A860;
+      --aviso-fundo: #2D2617;
+      --erro: #F08A7E;
+
+      --falta-fundo: #3A3326;
+      --falta-borda: #6B5B3C;
+      --falta-tinta: #F0E2C6;
+
+      --grafico-linha: #7FA8EE;
+      --grafico-area: #4D8BE8;
+      --grafico-referencia: #6B82A8;
+
+      --onda-1: #1B2740;
+      --onda-2: #22304C;
+      --onda-3: #2A3A5A;
+    }
+  }
+
+  :root[data-tema="escuro"] {
+    --fundo: #121C2E;
+    --superficie: #1E2A42;
+    --cartao: #1E2A42;
+    --cartao-hover: #25334F;
+    --borda: #2C3B58;
+    --divisor: #24314B;
+
+    --tinta: #E9F0FA;
+    --tinta-2: #8CA0BF;
+    --tinta-3: #8CA0BF;
+
+    --azul: #2C6BD8;
+    --azul-forte: #3B7BE8;
+    --icone: #7FA8EE;
+
+    --ok: #4FBF96;
+    --aviso: #E0A860;
+    --aviso-fundo: #2D2617;
+    --erro: #F08A7E;
+
+    --falta-fundo: #3A3326;
+    --falta-borda: #6B5B3C;
+    --falta-tinta: #F0E2C6;
+
+    --grafico-linha: #7FA8EE;
+    --grafico-area: #4D8BE8;
+    --grafico-referencia: #6B82A8;
+
+    --onda-1: #1B2740;
+    --onda-2: #22304C;
+    --onda-3: #2A3A5A;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  /* O fundo precisa estar no html também: quando o conteúdo é curto,
+     o body não chega ao pé da janela e o branco do navegador vaza. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--fundo);
+  }
+
   body {
-    font-family: -apple-system, system-ui, sans-serif;
-    background: var(--fundo); margin: 0; padding: 16px;
-    color: #1a2b33; max-width: 560px; margin: 0 auto;
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, -apple-system, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--tinta);
+    background: var(--fundo);
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
-  header { padding: 24px 0 16px; }
-  h1 { color: var(--mar); margin: 0; font-size: 28px; letter-spacing: 2px; }
-  header p { margin: 4px 0 0; color: #5a7682; font-size: 14px; }
-  section {
-    background: #fff; border: 1px solid var(--borda);
-    border-radius: 12px; padding: 16px; margin-bottom: 14px;
+
+  :root[data-tema="escuro"] body,
+  :root[data-tema="escuro"] input { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tema="claro"]) body,
+    :root:not([data-tema="claro"]) input { color-scheme: dark; }
   }
-  h2 { font-size: 15px; margin: 0 0 12px; color: var(--mar); }
-  label { display: block; font-size: 13px; color: #5a7682; margin-bottom: 4px; }
-  input, select {
-    width: 100%; padding: 10px; border: 1px solid var(--borda);
-    border-radius: 8px; font-size: 16px; margin-bottom: 10px; background: #fff;
+
+  .tela { max-width: 440px; margin: 0 auto; padding: 0 20px; }
+
+  svg.icone { display: block; width: 22px; height: 22px; flex: none; }
+
+  /* ---------- topo com maré ---------- */
+
+  .topo { margin: 0 -20px 4px; }
+  .topo svg { display: block; width: 100%; height: 86px; }
+
+  .cabecalho { padding: 4px 0 26px; }
+
+  .marca {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--azul-forte);
+    margin: 0;
   }
-  .duo { display: flex; gap: 10px; }
-  .duo > div { flex: 1; }
-  button {
-    width: 100%; padding: 12px; background: var(--mar); color: #fff;
-    border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
+  .subtitulo { font-size: 17px; color: var(--tinta-2); margin: 2px 0 0; }
+
+  /* ---------- telas de detalhe ---------- */
+
+  .barra { display: flex; align-items: center; padding: 20px 0 6px; }
+  .voltar {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 6px;
+    margin-left: -6px;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 8px;
   }
-  button:active { opacity: .8; }
-  .aviso { font-size: 13px; margin-top: 10px; min-height: 18px; }
-  .ok { color: #1a7a4c; }
-  .erro { color: #b3261e; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; color: #5a7682; font-weight: 500; padding: 6px 0; font-size: 12px; }
-  td { padding: 8px 0; border-top: 1px solid var(--borda); }
-  .vazio { color: #8aa2ad; font-size: 14px; }
+  .voltar:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .destaque { text-align: center; padding: 10px 0 24px; }
+  .destaque .simbolo { display: flex; justify-content: center; margin-bottom: 10px; color: var(--icone); }
+  .destaque .simbolo svg { width: 30px; height: 30px; }
+
+  .destaque h1 { font-size: 21px; font-weight: 600; margin: 0 0 14px; letter-spacing: -0.01em; }
+
+  .numerao {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin: 0;
+  }
+  .numerao small { font-size: 28px; font-weight: 600; }
+  .rotulo { font-size: 14px; color: var(--tinta-2); margin: 4px 0 0; }
+
+  /* ---------- lista do registro diário ---------- */
+
+  .linha {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 17px 18px;
+    margin-bottom: 11px;
+    background: var(--cartao);
+    border: 0;
+    border-radius: 16px;
+    font: inherit;
+    font-size: 16.5px;
+    font-weight: 500;
+    color: var(--tinta);
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .linha:hover { background: var(--cartao-hover); }
+  .linha:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+  .linha .icone { color: var(--icone); }
+  .linha .nome { flex: 1; }
+  .linha .feito { font-size: 14.5px; font-weight: 400; color: var(--tinta-2); }
+  .linha .check { display: flex; color: var(--ok); }
+  .linha .check svg { width: 21px; height: 21px; }
+
+  /* ---------- vale olhar ---------- */
+
+  .atencao { background: var(--aviso-fundo); border-radius: 14px; padding: 15px 17px; margin-bottom: 22px; }
+  .atencao h2 { font-size: 14px; font-weight: 600; color: var(--aviso); margin: 0 0 7px; }
+  .atencao p { margin: 0 0 7px; font-size: 14.5px; line-height: 1.45; }
+  .atencao p:last-child { margin-bottom: 0; }
+
+  /* ---------- formulários ---------- */
+
+  .campo { margin-bottom: 18px; }
+  label { display: block; font-size: 13.5px; color: var(--tinta-2); margin-bottom: 6px; }
+
+  input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid var(--borda);
+    border-radius: 13px;
+    font: inherit;
+    font-size: 16.5px;
+    color: var(--tinta);
+    background: var(--superficie);
+  }
+  input:focus { outline: 2px solid var(--azul-forte); outline-offset: -1px; border-color: transparent; }
+  input::placeholder { color: var(--tinta-3); }
+
+  .par { display: flex; gap: 12px; }
+  .par > .campo { flex: 1; min-width: 0; }
+
+  .salvar {
+    width: 100%;
+    padding: 15px;
+    margin-top: 4px;
+    background: var(--azul);
+    color: #fff;
+    border: 0;
+    border-radius: 13px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .salvar:hover { background: var(--azul-forte); }
+  .salvar:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+
+  /* ---------- escala de humor ---------- */
+
+  .escala { display: flex; gap: 9px; margin-bottom: 8px; }
+  .escala button {
+    flex: 1;
+    aspect-ratio: 1;
+    border: 1px solid var(--borda);
+    border-radius: 50%;
+    background: var(--superficie);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .escala button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .escala button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .escala-legenda {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--tinta-3);
+    margin-bottom: 22px;
+  }
+
+  .recado { font-size: 14.5px; margin: 13px 0 0; text-align: center; }
+  .recado:empty { margin: 0; }
+  .recado.ok { color: var(--ok); }
+  .recado.falha { color: var(--erro); }
+
+  /* ---------- gráficos ---------- */
+
+  .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
+  .onda-dados svg { display: block; width: 100%; height: auto; }
+
+  .legenda {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--tinta-3);
+    margin-top: 10px;
+  }
+
+  /* ---------- tabela ---------- */
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  thead th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--tinta-3);
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--borda);
+  }
+  thead th:last-child, tbody td:last-child { text-align: right; }
+  tbody td { padding: 13px 0; border-bottom: 1px solid var(--divisor); }
+  tbody td:nth-child(2), tbody td:nth-child(3) { color: var(--tinta-2); font-size: 14px; }
+  tbody td:last-child { font-weight: 600; }
+
+  /* ---------- medicação ---------- */
+
+  .remedio {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 15px 17px;
+    background: var(--cartao);
+    border-radius: 15px;
+  }
+  .remedio .icone { color: var(--icone); width: 20px; height: 20px; }
+  .remedio .nome { flex: 1; font-size: 16px; font-weight: 500; }
+  .remedio .hora { font-size: 14.5px; color: var(--tinta-2); }
+
+  .dupla { display: flex; gap: 9px; margin: 10px 0 20px; }
+  .dupla button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--borda);
+    background: transparent;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .dupla button:hover { border-color: var(--tinta-3); }
+  .dupla button.sim[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  /* registrar uma falta não é confirmação a celebrar nem erro a alarmar */
+  .dupla button.nao[aria-pressed="true"] {
+    background: var(--falta-fundo);
+    border-color: var(--falta-borda);
+    color: var(--falta-tinta);
+  }
+  .dupla button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .titulo-secao { font-size: 15px; font-weight: 600; margin: 28px 0 13px; }
+
+  /* ---------- perfil ---------- */
+
+  .avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px; height: 76px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--cartao);
+    color: var(--icone);
+  }
+  .avatar svg { width: 36px; height: 36px; }
+
+  .conta { text-align: center; padding: 6px 0 28px; }
+  .conta .quem { font-size: 19px; font-weight: 600; margin: 0; }
+  .conta .tipo { font-size: 14px; color: var(--tinta-2); margin: 3px 0 0; }
+
+  .opcoes { display: flex; gap: 9px; }
+  .opcoes button {
+    flex: 1;
+    padding: 12px 6px;
+    border-radius: 12px;
+    border: 1px solid var(--borda);
+    background: var(--superficie);
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .opcoes button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .opcoes button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  /* ---------- barra inferior ---------- */
+
+  .navegacao {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--superficie);
+    border-top: 1px solid var(--borda);
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 10;
+  }
+  .navegacao ul { display: flex; max-width: 440px; margin: 0 auto; padding: 0; list-style: none; }
+  .navegacao li { flex: 1; }
+  .navegacao button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    padding: 10px 0 11px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 11px;
+    color: var(--tinta-3);
+    cursor: pointer;
+  }
+  .navegacao button[aria-current="page"] { color: var(--icone); }
+  .navegacao button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: -3px; }
+
+  /* Em tela larga o app continua sendo a coluna de celular, então a
+     barra acompanha a largura dela em vez de atravessar o monitor. */
+  @media (min-width: 560px) {
+    .navegacao {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      width: 440px;
+      border: 1px solid var(--borda);
+      border-bottom: 0;
+      border-radius: 18px 18px 0 0;
+    }
+  }
+
+  /* ---------- diversos ---------- */
+
+  .vazio { color: var(--tinta-3); font-size: 15px; line-height: 1.5; margin: 0; }
+  .rodape { margin-top: 30px; font-size: 13px; color: var(--tinta-3); line-height: 1.6; }
+
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>MAREA</h1>
-  <p>Registro diário de rotina</p>
-</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-gota"><path d="M12 3.2 6.8 10a6.6 6.6 0 1 0 10.4 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></g>
+    <g id="i-lua"><path d="M20 14.3A8.3 8.3 0 0 1 9.7 4 8.4 8.4 0 1 0 20 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></g>
+    <g id="i-capsula"><rect x="2.6" y="8.4" width="18.8" height="7.2" rx="3.6" transform="rotate(-45 12 12)" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 6.9 17.1 14.5" stroke="currentColor" stroke-width="1.7"/></g>
+    <g id="i-rosto"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.6 13.6a4.3 4.3 0 0 0 6.8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9.4" cy="9.6" r="1.05" fill="currentColor"/><circle cx="14.6" cy="9.6" r="1.05" fill="currentColor"/></g>
+    <g id="i-check"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="m8.2 12.2 2.6 2.6 5-5.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="i-casa"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4v-5.4H9V20H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></g>
+    <g id="i-onda"><path d="M3 14.4c2.6-4.2 5.1-4.2 7.6 0s5 4.2 7.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 9c2.6-4.2 5.1-4.2 7.6 0s5 4.2 7.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/></g>
+    <g id="i-pessoa"><circle cx="12" cy="8.6" r="3.9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 20.2a7.4 7.4 0 0 1 14.8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></g>
+    <g id="i-voltar"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
 
-<section id="secaoAlertas" style="display:none; border-left: 4px solid #c08a2e;">
-  <h2>Pontos de atenção</h2>
-  <div id="alertas"></div>
-</section>
+<main>
 
-<section>
-  <h2>Sono</h2>
-  <label>Data</label>
-  <input type="date" id="sonoData">
-  <div class="duo">
-    <div><label>Dormi às</label><input type="time" id="sonoDormir" value="23:00"></div>
-    <div><label>Acordei às</label><input type="time" id="sonoAcordar" value="07:00"></div>
+<!-- ======================= INÍCIO ======================= -->
+<section id="telaInicio" class="tela">
+
+  <div class="topo" aria-hidden="true">
+    <svg viewBox="0 0 440 86" preserveAspectRatio="none">
+      <path d="M0,44 C70,26 140,26 220,42 C300,58 370,58 440,44 L440,0 L0,0 Z" fill="var(--onda-1)"/>
+      <path d="M0,58 C80,42 160,42 240,56 C320,70 380,70 440,60 L440,0 L0,0 Z" fill="var(--onda-2)" opacity=".75"/>
+      <path d="M0,72 C90,60 180,60 270,70 C350,79 400,79 440,74 L440,0 L0,0 Z" fill="var(--onda-3)" opacity=".5"/>
+    </svg>
   </div>
-  <button onclick="salvarSono()">Registrar sono</button>
-  <div class="aviso" id="sonoAviso"></div>
+
+  <header class="cabecalho">
+    <h1 class="marca">MAREA</h1>
+    <p class="subtitulo">Registro diário</p>
+  </header>
+
+  <section class="atencao" id="caixaAtencao" hidden>
+    <h2>Vale olhar</h2>
+    <div id="listaAtencao"></div>
+  </section>
+
+  <nav aria-label="Registrar">
+    <button class="linha" onclick="abrir('telaAgua')">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-gota"/></svg>
+      <span class="nome">Água</span>
+      <span class="feito" id="fAgua"></span>
+      <span class="check" id="cAgua" hidden><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    </button>
+    <button class="linha" onclick="abrir('telaSono')">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-lua"/></svg>
+      <span class="nome">Sono</span>
+      <span class="feito" id="fSono"></span>
+      <span class="check" id="cSono" hidden><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    </button>
+    <button class="linha" onclick="abrir('telaMedicacao')">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-capsula"/></svg>
+      <span class="nome">Medicação</span>
+      <span class="feito" id="fRemedio"></span>
+      <span class="check" id="cRemedio" hidden><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    </button>
+    <button class="linha" onclick="abrir('telaHumor')">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-rosto"/></svg>
+      <span class="nome">Humor</span>
+      <span class="feito" id="fHumor"></span>
+      <span class="check" id="cHumor" hidden><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    </button>
+  </nav>
+
+  <p class="rodape">
+    O MAREA organiza seus registros. Ele não faz diagnóstico
+    e não substitui acompanhamento profissional.
+  </p>
+
 </section>
 
-<section>
-  <h2>Humor</h2>
-  <label>Data</label>
-  <input type="date" id="humorData">
-  <label>Como você está</label>
-  <select id="humorNivel">
-    <option value="1">1 — muito baixo</option>
-    <option value="2">2 — baixo</option>
-    <option value="3" selected>3 — neutro</option>
-    <option value="4">4 — alto</option>
-    <option value="5">5 — muito alto</option>
-  </select>
-  <button onclick="salvarHumor()">Registrar humor</button>
-  <div class="aviso" id="humorAviso"></div>
-</section>
+<!-- ======================= ÁGUA ======================= -->
+<section id="telaAgua" class="tela" hidden data-volta="navInicio">
 
-<section>
-  <h2>Hidratação</h2>
-  <label>Data</label>
-  <input type="date" id="aguaData">
-  <label>Quantidade (ml)</label>
-  <input type="number" id="aguaMl" value="2000" step="100">
-  <button onclick="salvarAgua()">Registrar hidratação</button>
-  <div class="aviso" id="aguaAviso"></div>
-</section>
-
-<section>
-  <h2>Medicação</h2>
-
-  <label>Novo medicamento</label>
-  <input type="text" id="medNome" placeholder="Nome do medicamento">
-  <div class="duo">
-    <div><label>Dose</label><input type="text" id="medDose" placeholder="300mg"></div>
-    <div><label>Horário</label><input type="time" id="medHorario" value="08:00"></div>
+  <div class="barra">
+    <button class="voltar" onclick="abrir('telaInicio')" aria-label="Voltar">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-voltar"/></svg>
+    </button>
   </div>
-  <button onclick="salvarMedicamento()">Cadastrar medicamento</button>
-  <div class="aviso" id="medAviso"></div>
 
-  <div id="listaMedicamentos" style="margin-top:16px;"></div>
+  <div class="destaque">
+    <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-gota"/></svg></div>
+    <h1>Água</h1>
+    <p class="numerao" id="aguaTotal">0<small> L</small></p>
+    <p class="rotulo">Hoje</p>
+  </div>
+
+  <div class="onda-dados" aria-hidden="true">
+    <svg viewBox="0 0 400 64" preserveAspectRatio="none">
+      <path id="aguaOnda" d="M0,40 C66,30 133,30 200,40 C266,50 333,50 400,40 L400,64 L0,64 Z" fill="var(--grafico-area)" opacity=".28"/>
+      <path id="aguaLinha" d="M0,40 C66,30 133,30 200,40 C266,50 333,50 400,40" fill="none" stroke="var(--grafico-linha)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="campo">
+    <label for="aguaData">Dia</label>
+    <input type="date" id="aguaData">
+  </div>
+  <div class="campo">
+    <label for="aguaMl">Quantidade em mililitros</label>
+    <input type="number" id="aguaMl" value="2000" step="100" min="0">
+  </div>
+  <button class="salvar" onclick="salvarAgua()">Salvar</button>
+  <p class="recado" id="recadoAgua"></p>
+
 </section>
 
-<section>
-  <h2>Histórico de sono</h2>
-  <div id="historico" class="vazio">Carregando…</div>
+<!-- ======================= SONO ======================= -->
+<section id="telaSono" class="tela" hidden data-volta="navInicio">
+
+  <div class="barra">
+    <button class="voltar" onclick="abrir('telaInicio')" aria-label="Voltar">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-voltar"/></svg>
+    </button>
+  </div>
+
+  <div class="destaque">
+    <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-lua"/></svg></div>
+    <h1>Sono</h1>
+    <p class="numerao" id="sonoTotal">—</p>
+    <p class="rotulo">Horas dormidas</p>
+  </div>
+
+  <div class="onda-dados">
+    <div id="caixaGrafico"></div>
+    <div class="legenda" id="legendaGrafico" hidden>
+      <span id="grafInicio"></span>
+      <span>linha: 6 h</span>
+      <span id="grafFim"></span>
+    </div>
+    <p class="vazio" id="semSono">Depois do primeiro registro, suas noites aparecem aqui.</p>
+  </div>
+
+  <div class="campo">
+    <label for="sonoData">Dia</label>
+    <input type="date" id="sonoData">
+  </div>
+  <div class="par">
+    <div class="campo">
+      <label for="sonoDormir">Deitei às</label>
+      <input type="time" id="sonoDormir" value="23:00">
+    </div>
+    <div class="campo">
+      <label for="sonoAcordar">Acordei às</label>
+      <input type="time" id="sonoAcordar" value="07:00">
+    </div>
+  </div>
+  <button class="salvar" onclick="salvarSono()">Salvar</button>
+  <p class="recado" id="recadoSono"></p>
+
 </section>
+
+<!-- ======================= HUMOR ======================= -->
+<section id="telaHumor" class="tela" hidden data-volta="navInicio">
+
+  <div class="barra">
+    <button class="voltar" onclick="abrir('telaInicio')" aria-label="Voltar">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-voltar"/></svg>
+    </button>
+  </div>
+
+  <div class="destaque">
+    <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-rosto"/></svg></div>
+    <h1>Humor</h1>
+    <p class="numerao" id="humorTexto">Neutro</p>
+    <p class="rotulo">Como você está hoje</p>
+  </div>
+
+  <div class="escala" id="escalaHumor" role="group" aria-label="Nível de humor">
+    <button type="button" data-n="1" aria-pressed="false">1</button>
+    <button type="button" data-n="2" aria-pressed="false">2</button>
+    <button type="button" data-n="3" aria-pressed="true">3</button>
+    <button type="button" data-n="4" aria-pressed="false">4</button>
+    <button type="button" data-n="5" aria-pressed="false">5</button>
+  </div>
+  <div class="escala-legenda"><span>muito baixo</span><span>muito alto</span></div>
+
+  <div class="campo">
+    <label for="humorData">Dia</label>
+    <input type="date" id="humorData">
+  </div>
+  <button class="salvar" onclick="salvarHumor()">Salvar</button>
+  <p class="recado" id="recadoHumor"></p>
+
+</section>
+
+<!-- ======================= MEDICAÇÃO ======================= -->
+<section id="telaMedicacao" class="tela" hidden data-volta="navInicio">
+
+  <div class="barra">
+    <button class="voltar" onclick="abrir('telaInicio')" aria-label="Voltar">
+      <svg class="icone" viewBox="0 0 24 24"><use href="#i-voltar"/></svg>
+    </button>
+  </div>
+
+  <div class="destaque">
+    <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-capsula"/></svg></div>
+    <h1>Medicação</h1>
+    <p class="numerao" id="remedioTotal">—</p>
+    <p class="rotulo">Tomados hoje</p>
+  </div>
+
+  <div id="listaRemedios"><p class="vazio">Carregando…</p></div>
+
+  <h2 class="titulo-secao">Adicionar medicamento</h2>
+  <div class="campo">
+    <label for="medNome">Nome</label>
+    <input type="text" id="medNome" placeholder="Como você chama o remédio">
+  </div>
+  <div class="par">
+    <div class="campo">
+      <label for="medDose">Dose</label>
+      <input type="text" id="medDose" placeholder="300 mg">
+    </div>
+    <div class="campo">
+      <label for="medHorario">Horário</label>
+      <input type="time" id="medHorario" value="08:00">
+    </div>
+  </div>
+  <button class="salvar" onclick="salvarMedicamento()">Adicionar</button>
+  <p class="recado" id="recadoMed"></p>
+
+</section>
+
+<!-- ======================= HISTÓRICO ======================= -->
+<section id="telaHistorico" class="tela" hidden data-volta="navHistorico">
+
+  <div class="barra"></div>
+
+  <div class="destaque">
+    <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-onda"/></svg></div>
+    <h1>Histórico de sono</h1>
+  </div>
+
+  <table id="tabelaSono" hidden>
+    <thead>
+      <tr><th>Dia</th><th>Deitou</th><th>Acordou</th><th>Total</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p class="vazio" id="semHistorico">Nada registrado ainda.</p>
+
+</section>
+
+<!-- ======================= PERFIL ======================= -->
+<section id="telaPerfil" class="tela" hidden data-volta="navPerfil">
+
+  <div class="topo" aria-hidden="true">
+    <svg viewBox="0 0 440 86" preserveAspectRatio="none">
+      <path d="M0,44 C70,26 140,26 220,42 C300,58 370,58 440,44 L440,0 L0,0 Z" fill="var(--onda-1)"/>
+      <path d="M0,58 C80,42 160,42 240,56 C320,70 380,70 440,60 L440,0 L0,0 Z" fill="var(--onda-2)" opacity=".75"/>
+      <path d="M0,72 C90,60 180,60 270,70 C350,79 400,79 440,74 L440,0 L0,0 Z" fill="var(--onda-3)" opacity=".5"/>
+    </svg>
+  </div>
+
+  <div class="conta">
+    <div class="avatar"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg></div>
+    <p class="quem">Conta de demonstração</p>
+    <p class="tipo">O login entra na próxima etapa do projeto.</p>
+  </div>
+
+  <h2 class="titulo-secao">Aparência</h2>
+  <div class="opcoes" id="opcoesTema" role="group" aria-label="Tema">
+    <button type="button" data-tema="sistema" aria-pressed="true">Automático</button>
+    <button type="button" data-tema="claro" aria-pressed="false">Claro</button>
+    <button type="button" data-tema="escuro" aria-pressed="false">Escuro</button>
+  </div>
+
+  <p class="rodape">
+    O MAREA organiza seus registros de sono, hidratação, medicação e humor.
+    Ele não faz diagnóstico e não substitui acompanhamento profissional.
+    Em caso de crise, procure ajuda: CVV 188, 24 horas.
+  </p>
+
+</section>
+
+</main>
+
+<!-- ======================= BARRA INFERIOR ======================= -->
+<nav class="navegacao" aria-label="Seções">
+  <ul>
+    <li>
+      <button id="navInicio" onclick="abrir('telaInicio')" aria-current="page">
+        <svg class="icone" viewBox="0 0 24 24"><use href="#i-casa"/></svg>
+        Início
+      </button>
+    </li>
+    <li>
+      <button id="navHistorico" onclick="abrir('telaHistorico')">
+        <svg class="icone" viewBox="0 0 24 24"><use href="#i-onda"/></svg>
+        Histórico
+      </button>
+    </li>
+    <li>
+      <button id="navPerfil" onclick="abrir('telaPerfil')">
+        <svg class="icone" viewBox="0 0 24 24"><use href="#i-pessoa"/></svg>
+        Perfil
+      </button>
+    </li>
+  </ul>
+</nav>
 
 <script>
-const hoje = new Date().toISOString().slice(0, 10);
-['sonoData', 'humorData', 'aguaData'].forEach(id => document.getElementById(id).value = hoje);
+'use strict';
 
-async function enviar(rota, corpo, avisoId) {
-  const aviso = document.getElementById(avisoId);
+/* ---------- tema ----------
+   Sem escolha salva, o app segue o sistema. A escolha manual vale
+   só neste navegador; se o armazenamento estiver bloqueado (aba
+   anônima, por exemplo), o app continua funcionando no automático. */
+
+const TEMA_SALVO = 'marea:tema';
+
+function lerTema() {
+  try { return localStorage.getItem(TEMA_SALVO) || 'sistema'; }
+  catch (erro) { return 'sistema'; }
+}
+
+function aplicarTema(tema) {
+  if (tema === 'sistema') {
+    document.documentElement.removeAttribute('data-tema');
+  } else {
+    document.documentElement.setAttribute('data-tema', tema);
+  }
+
+  const escuro = tema === 'escuro' || (tema === 'sistema' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.getElementById('corDaBarra')
+    .setAttribute('content', escuro ? '#121C2E' : '#F4F8FE');
+
+  document.querySelectorAll('#opcoesTema button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.tema === tema));
+  });
+}
+
+aplicarTema(lerTema());
+
+document.getElementById('opcoesTema').addEventListener('click', (evento) => {
+  const botao = evento.target.closest('button');
+  if (!botao) return;
+  const tema = botao.dataset.tema;
+  try { localStorage.setItem(TEMA_SALVO, tema); } catch (erro) { /* segue sem salvar */ }
+  aplicarTema(tema);
+});
+
+window.matchMedia('(prefers-color-scheme: dark)')
+  .addEventListener('change', () => {
+    if (lerTema() === 'sistema') aplicarTema('sistema');
+  });
+
+/* ---------- data local ----------
+   toISOString devolve UTC. No fuso do Brasil, depois das 21h isso
+   já seria o dia seguinte — o registro cairia na data errada. */
+function diaLocal(d = new Date()) {
+  const ajustada = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return ajustada.toISOString().slice(0, 10);
+}
+
+const HOJE = diaLocal();
+
+const HUMOR_TEXTO = {
+  1: 'Muito baixo', 2: 'Baixo', 3: 'Neutro', 4: 'Alto', 5: 'Muito alto'
+};
+
+const $ = (id) => document.getElementById(id);
+
+const diaMes = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+
+const horasMinutos = (min) =>
+  Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'm';
+
+['sonoData', 'humorData', 'aguaData'].forEach((id) => { $(id).value = HOJE; });
+
+/* ---------- navegação ---------- */
+
+const TELAS = ['telaInicio', 'telaAgua', 'telaSono', 'telaHumor',
+               'telaMedicacao', 'telaHistorico', 'telaPerfil'];
+
+const NA_BARRA = ['navInicio', 'navHistorico', 'navPerfil'];
+
+function abrir(destino) {
+  TELAS.forEach((tela) => { $(tela).hidden = tela !== destino; });
+
+  /* As telas de detalhe saem do Início, então a barra continua
+     apontando para lá enquanto elas estão abertas. */
+  const aceso = $(destino).dataset.volta || 'navInicio';
+  NA_BARRA.forEach((botao) => {
+    if (botao === aceso) $(botao).setAttribute('aria-current', 'page');
+    else $(botao).removeAttribute('aria-current');
+  });
+
+  window.scrollTo(0, 0);
+
+  if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
+  if (destino === 'telaMedicacao') carregarRemedios();
+}
+
+/* ---------- escala de humor ---------- */
+
+let humorEscolhido = 3;
+
+$('escalaHumor').addEventListener('click', (evento) => {
+  const botao = evento.target.closest('button');
+  if (!botao) return;
+  humorEscolhido = Number(botao.dataset.n);
+  $('humorTexto').textContent = HUMOR_TEXTO[humorEscolhido];
+  $('escalaHumor').querySelectorAll('button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b === botao));
+  });
+});
+
+/* ---------- envio ---------- */
+
+async function enviar(rota, corpo, recadoId) {
+  const recado = $(recadoId);
   try {
-    const r = await fetch('/api/' + rota, {
+    const resposta = await fetch('/api/' + rota, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corpo),
     });
-    const dados = await r.json();
-    if (!r.ok) throw new Error(dados.erro || 'Falha ao registrar.');
-    aviso.className = 'aviso ok';
-    aviso.textContent = 'Registrado.';
-    carregarHistorico();
-    carregarAlertas();
-  } catch (e) {
-    aviso.className = 'aviso erro';
-    aviso.textContent = e.message;
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível salvar.');
+    recado.className = 'recado ok';
+    recado.textContent = 'Salvo.';
+    atualizarInicio();
+    return true;
+  } catch (erro) {
+    recado.className = 'recado falha';
+    recado.textContent = erro.message;
+    return false;
   }
 }
 
-function salvarSono() {
-  enviar('sono', {
-    dataReferencia: document.getElementById('sonoData').value,
-    horaDormir: document.getElementById('sonoDormir').value,
-    horaAcordar: document.getElementById('sonoAcordar').value,
-  }, 'sonoAviso');
+async function salvarSono() {
+  const certo = await enviar('sono', {
+    dataReferencia: $('sonoData').value,
+    horaDormir: $('sonoDormir').value,
+    horaAcordar: $('sonoAcordar').value,
+  }, 'recadoSono');
+  if (certo) carregarSono();
 }
 
 function salvarHumor() {
   enviar('humor', {
-    dataReferencia: document.getElementById('humorData').value,
-    nivel: Number(document.getElementById('humorNivel').value),
-  }, 'humorAviso');
+    dataReferencia: $('humorData').value,
+    nivel: humorEscolhido,
+  }, 'recadoHumor');
 }
 
 function salvarAgua() {
   enviar('hidratacao', {
-    dataReferencia: document.getElementById('aguaData').value,
-    quantidadeMl: Number(document.getElementById('aguaMl').value),
-  }, 'aguaAviso');
+    dataReferencia: $('aguaData').value,
+    quantidadeMl: Number($('aguaMl').value),
+  }, 'recadoAgua');
 }
 
-function salvarMedicamento() {
-  const aviso = document.getElementById('medAviso');
-  const nome = document.getElementById('medNome').value;
+async function salvarMedicamento() {
+  const certo = await enviar('medicamentos', {
+    nome: $('medNome').value,
+    dose: $('medDose').value,
+    horarioPrevisto: $('medHorario').value,
+  }, 'recadoMed');
 
-  fetch('/api/medicamentos', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      nome,
-      dose: document.getElementById('medDose').value,
-      horarioPrevisto: document.getElementById('medHorario').value,
-    }),
-  })
-    .then(async r => {
-      const dados = await r.json();
-      if (!r.ok) throw new Error(dados.erro || 'Falha ao cadastrar.');
-      aviso.className = 'aviso ok';
-      aviso.textContent = 'Medicamento cadastrado.';
-      document.getElementById('medNome').value = '';
-      document.getElementById('medDose').value = '';
-      carregarMedicamentos();
-    })
-    .catch(e => {
-      aviso.className = 'aviso erro';
-      aviso.textContent = e.message;
-    });
+  if (certo) {
+    $('medNome').value = '';
+    $('medDose').value = '';
+    carregarRemedios();
+  }
 }
 
-async function marcarMedicacao(id, tomado) {
+async function marcar(id, tomado) {
   await fetch('/api/medicacao', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dataReferencia: hoje, medicamentoId: id, tomado }),
+    body: JSON.stringify({ dataReferencia: HOJE, medicamentoId: id, tomado }),
   });
-  carregarMedicamentos();
-  carregarAlertas();
+  carregarRemedios();
+  atualizarInicio();
 }
 
-async function carregarMedicamentos() {
-  const alvo = document.getElementById('listaMedicamentos');
+/* ---------- registro diário ---------- */
 
-  const [rMed, rReg] = await Promise.all([
-    fetch('/api/medicamentos'),
-    fetch('/api/medicacao'),
+/* O check só aparece quando o dia está realmente fechado. Em
+   medicação, ter registrado "1 de 2" não é o dia completo. */
+function marcarFeito(textoId, checkId, texto, completo = true) {
+  $(textoId).textContent = texto === null ? '' : texto;
+  $(checkId).hidden = texto === null || !completo;
+}
+
+async function atualizarInicio() {
+  const [sono, humor, agua, medicacao] = await Promise.all([
+    fetch('/api/sono').then((r) => r.json()).catch(() => []),
+    fetch('/api/humor').then((r) => r.json()).catch(() => []),
+    fetch('/api/hidratacao').then((r) => r.json()).catch(() => []),
+    fetch('/api/medicacao').then((r) => r.json()).catch(() => []),
   ]);
 
-  const medicamentos = await rMed.json();
-  const registros = await rReg.json();
+  const deHoje = (lista) =>
+    lista.find((r) => String(r.dataReferencia).startsWith(HOJE));
 
-  if (medicamentos.length === 0) {
-    alvo.innerHTML = '<p class="vazio">Nenhum medicamento cadastrado.</p>';
-    return;
+  const a = deHoje(agua);
+  const litros = a ? (a.quantidadeMl / 1000).toFixed(1).replace('.', ',') : null;
+  marcarFeito('fAgua', 'cAgua', litros === null ? null : litros + ' L');
+  $('aguaTotal').innerHTML = (litros === null ? '0' : litros) + '<small> L</small>';
+  if (a) $('aguaMl').value = a.quantidadeMl;
+  encherCopo(a ? a.quantidadeMl : 0);
+
+  const s = deHoje(sono);
+  marcarFeito('fSono', 'cSono', s ? horasMinutos(s.duracaoMin) : null);
+  $('sonoTotal').textContent = s ? horasMinutos(s.duracaoMin) : '—';
+  if (s) {
+    $('sonoDormir').value = s.horaDormir;
+    $('sonoAcordar').value = s.horaAcordar;
   }
 
-  alvo.innerHTML = '<p style="font-size:13px; color:#5a7682; margin:0 0 8px;">Hoje</p>' +
-    medicamentos.map(m => {
-      const doDia = registros.find(r =>
-        r.medicamentoId === m.id && r.dataReferencia.startsWith(hoje)
-      );
-      const estado = doDia ? (doDia.tomado ? ' — tomado' : ' — não tomado') : '';
-
-      return `
-        <div style="border-top:1px solid var(--borda); padding:10px 0;">
-          <div style="font-size:14px; margin-bottom:6px;">
-            <strong>${m.nome}</strong> ${m.dose} · ${m.horarioPrevisto}${estado}
-          </div>
-          <div class="duo">
-            <button style="padding:8px; font-size:13px;" onclick="marcarMedicacao('${m.id}', true)">Tomei</button>
-            <button style="padding:8px; font-size:13px; background:#8aa2ad;" onclick="marcarMedicacao('${m.id}', false)">Não tomei</button>
-          </div>
-        </div>`;
-    }).join('');
-}
-
-async function carregarHistorico() {
-  const alvo = document.getElementById('historico');
-  const r = await fetch('/api/sono');
-  const lista = await r.json();
-
-  if (lista.length === 0) {
-    alvo.className = 'vazio';
-    alvo.textContent = 'Nenhum registro ainda.';
-    return;
+  const h = deHoje(humor);
+  marcarFeito('fHumor', 'cHumor', h ? HUMOR_TEXTO[h.nivel] : null);
+  if (h) {
+    humorEscolhido = h.nivel;
+    $('humorTexto').textContent = HUMOR_TEXTO[h.nivel];
+    $('escalaHumor').querySelectorAll('button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.n) === h.nivel));
+    });
   }
 
-  alvo.className = '';
-  alvo.innerHTML = '<table><tr><th>Data</th><th>Dormiu</th><th>Acordou</th><th>Duração</th></tr>' +
-    lista.map(r => {
-      const d = r.dataReferencia.slice(8, 10) + '/' + r.dataReferencia.slice(5, 7);
-      const h = Math.floor(r.duracaoMin / 60) + 'h' + String(r.duracaoMin % 60).padStart(2, '0');
-      return `<tr><td>${d}</td><td>${r.horaDormir}</td><td>${r.horaAcordar}</td><td>${h}</td></tr>`;
-    }).join('') + '</table>';
+  const doDia = medicacao.filter((r) => String(r.dataReferencia).startsWith(HOJE));
+  if (doDia.length === 0) {
+    marcarFeito('fRemedio', 'cRemedio', null);
+    $('remedioTotal').textContent = '—';
+  } else {
+    const tomados = doDia.filter((r) => r.tomado).length;
+    marcarFeito('fRemedio', 'cRemedio',
+      tomados + ' de ' + doDia.length, tomados === doDia.length);
+    $('remedioTotal').innerHTML = tomados + '<small> de </small>' + doDia.length;
+  }
+
+  carregarAtencao();
 }
 
-async function carregarAlertas() {
-  const secao = document.getElementById('secaoAlertas');
-  const alvo = document.getElementById('alertas');
+/* A onda da tela de água não é enfeite: o nível sobe com o quanto
+   já foi bebido, tomando 2,5 L como copo cheio. */
+const COPO_ML = 2500;
 
+function encherCopo(ml) {
+  const fracao = Math.max(0, Math.min(1, ml / COPO_ML));
+  const nivel = 54 - fracao * 42;          // de 54 (vazio) a 12 (cheio)
+
+  const onda = 'M0,' + nivel.toFixed(1) +
+    ' C66,' + (nivel - 9).toFixed(1) + ' 133,' + (nivel - 9).toFixed(1) +
+    ' 200,' + nivel.toFixed(1) +
+    ' C266,' + (nivel + 9).toFixed(1) + ' 333,' + (nivel + 9).toFixed(1) +
+    ' 400,' + nivel.toFixed(1);
+
+  $('aguaLinha').setAttribute('d', onda);
+  $('aguaOnda').setAttribute('d', onda + ' L400,64 L0,64 Z');
+}
+
+/* ---------- vale olhar ---------- */
+
+async function carregarAtencao() {
+  const caixa = $('caixaAtencao');
   try {
-    const r = await fetch('/api/alertas');
-    const lista = await r.json();
-
+    const lista = await fetch('/api/alertas').then((r) => r.json());
     if (!Array.isArray(lista) || lista.length === 0) {
-      secao.style.display = 'none';
+      caixa.hidden = true;
       return;
     }
-
-    secao.style.display = 'block';
-    alvo.innerHTML = lista
-      .map(a => `<p style="margin:0 0 8px; font-size:14px;">${a.mensagem}</p>`)
-      .join('');
-  } catch (e) {
-    secao.style.display = 'none';
+    caixa.hidden = false;
+    $('listaAtencao').innerHTML = lista.map((a) => '<p>' + a.mensagem + '</p>').join('');
+  } catch (erro) {
+    caixa.hidden = true;
   }
 }
 
-carregarHistorico();
-carregarAlertas();
-carregarMedicamentos();
+/* ---------- sono: gráfico e tabela ---------- */
+
+async function carregarSono() {
+  const registros = await fetch('/api/sono').then((r) => r.json()).catch(() => []);
+
+  const tabela = $('tabelaSono');
+  const semHistorico = $('semHistorico');
+  const semSono = $('semSono');
+  const legenda = $('legendaGrafico');
+
+  if (registros.length === 0) {
+    tabela.hidden = true;
+    semHistorico.hidden = false;
+    legenda.hidden = true;
+    semSono.hidden = false;
+    $('caixaGrafico').innerHTML = '';
+    return;
+  }
+
+  semHistorico.hidden = true;
+  tabela.hidden = false;
+  semSono.hidden = true;
+
+  tabela.querySelector('tbody').innerHTML = registros.map((r) => {
+    const dia = String(r.dataReferencia).slice(0, 10);
+    return '<tr><td>' + diaMes(dia) + '</td><td>' + r.horaDormir +
+           '</td><td>' + r.horaAcordar + '</td><td>' +
+           horasMinutos(r.duracaoMin) + '</td></tr>';
+  }).join('');
+
+  desenharMare(registros.slice(0, 14).reverse(), legenda);
+}
+
+/* A duração do sono ao longo dos dias, desenhada como maré.
+   A marca de 6 h é o limiar que o sistema usa para sinalizar
+   noites curtas — abaixo dela, a água fica mais funda. */
+function desenharMare(registros, legenda) {
+  const L = 400, A = 110;
+  const topo = 12, base = 86;
+
+  /* Escala adaptativa: com domínio fixo de 0 a 12 h, noites entre
+     5 e 9 horas viram uma linha quase reta e o padrão desaparece.
+     O domínio acompanha os dados, mas sempre acomoda as 6 h. */
+  const valores = registros.map((r) => r.duracaoMin);
+  const piso = Math.min(300, Math.min(...valores) - 45);
+  const teto = Math.max(540, Math.max(...valores) + 45);
+
+  const alturaDe = (min) =>
+    base - (Math.max(piso, Math.min(teto, min)) - piso) / (teto - piso) * (base - topo);
+
+  const pontos = registros.map((r, i) => ({
+    x: registros.length === 1 ? L / 2 : i * L / (registros.length - 1),
+    y: alturaDe(r.duracaoMin),
+  }));
+
+  let linha = 'M ' + pontos[0].x.toFixed(1) + ' ' + pontos[0].y.toFixed(1);
+  for (let i = 1; i < pontos.length; i += 1) {
+    const ant = pontos[i - 1];
+    const at = pontos[i];
+    const meio = (ant.x + at.x) / 2;
+    linha += ' C ' + meio.toFixed(1) + ' ' + ant.y.toFixed(1) + ', ' +
+             meio.toFixed(1) + ' ' + at.y.toFixed(1) + ', ' +
+             at.x.toFixed(1) + ' ' + at.y.toFixed(1);
+  }
+
+  const agua = linha + ' L ' + L + ' ' + A + ' L 0 ' + A + ' Z';
+  const seisHoras = alturaDe(360);
+
+  $('caixaGrafico').innerHTML =
+    '<svg viewBox="0 0 ' + L + ' ' + A + '" preserveAspectRatio="none" ' +
+    'role="img" aria-label="Horas de sono nos últimos dias">' +
+      '<line x1="0" y1="' + seisHoras.toFixed(1) + '" x2="' + L +
+        '" y2="' + seisHoras.toFixed(1) +
+        '" stroke="var(--grafico-referencia)" stroke-width="1" stroke-dasharray="3 5"/>' +
+      '<path d="' + agua + '" fill="var(--grafico-area)" opacity=".24"/>' +
+      '<path d="' + linha + '" fill="none" stroke="var(--grafico-linha)" ' +
+        'stroke-width="2" stroke-linecap="round"/>' +
+    '</svg>';
+
+  legenda.hidden = false;
+  $('grafInicio').textContent = diaMes(String(registros[0].dataReferencia).slice(0, 10));
+  $('grafFim').textContent =
+    diaMes(String(registros[registros.length - 1].dataReferencia).slice(0, 10));
+}
+
+/* ---------- medicação ---------- */
+
+async function carregarRemedios() {
+  const alvo = $('listaRemedios');
+
+  const [remedios, registros] = await Promise.all([
+    fetch('/api/medicamentos').then((r) => r.json()).catch(() => []),
+    fetch('/api/medicacao').then((r) => r.json()).catch(() => []),
+  ]);
+
+  if (remedios.length === 0) {
+    alvo.innerHTML =
+      '<p class="vazio">Adicione um medicamento abaixo e ele aparece aqui todo dia.</p>';
+    return;
+  }
+
+  alvo.innerHTML = remedios.map((m) => {
+    const doDia = registros.find((r) =>
+      r.medicamentoId === m.id && String(r.dataReferencia).startsWith(HOJE));
+
+    const sim = doDia && doDia.tomado ? 'true' : 'false';
+    const nao = doDia && !doDia.tomado ? 'true' : 'false';
+    const detalhe = [m.dose, m.horarioPrevisto].filter(Boolean).join(' · ');
+
+    return '<div class="remedio">' +
+        '<svg class="icone" viewBox="0 0 24 24"><use href="#i-capsula"/></svg>' +
+        '<span class="nome">' + m.nome + '</span>' +
+        '<span class="hora">' + detalhe + '</span>' +
+      '</div>' +
+      '<div class="dupla">' +
+        '<button type="button" class="sim" aria-pressed="' + sim +
+          '" onclick="marcar(\'' + m.id + '\', true)">Tomei</button>' +
+        '<button type="button" class="nao" aria-pressed="' + nao +
+          '" onclick="marcar(\'' + m.id + '\', false)">Não tomei</button>' +
+      '</div>';
+  }).join('');
+}
+
+/* ---------- início ---------- */
+
+atualizarInicio();
 </script>
 
 </body>
