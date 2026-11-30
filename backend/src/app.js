@@ -6,7 +6,9 @@ import {
   listarHidratacao,
   registrarHumor,
   listarHumor,
+  carregarRegistrosParaRegras,
 } from './dados/registros.js';
+import { avaliarRegras } from './dominio/motor.js';
 
 export function criarApp() {
   const app = express();
@@ -80,5 +82,15 @@ export function criarApp() {
     return res.json(await listarHumor());
   });
 
+  app.get('/api/alertas', async (req, res) => {
+    try {
+      const registros = await carregarRegistrosParaRegras();
+      const alertas = avaliarRegras({ registros, hoje: new Date() });
+      return res.json(alertas);
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+  
   return app;
 }

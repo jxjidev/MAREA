@@ -61,3 +61,37 @@ export async function listarHumor(limite = 30) {
     take: limite,
   });
 }
+
+export async function carregarRegistrosParaRegras() {
+    const [sono, humor, medicacao, hidratacao] = await Promise.all([
+      prisma.registroSono.findMany({
+        where: { usuarioId: USUARIO_DEMO },
+        orderBy: { dataReferencia: 'desc' },
+        take: 60,
+      }),
+      prisma.registroHumor.findMany({
+        where: { usuarioId: USUARIO_DEMO },
+        orderBy: { dataReferencia: 'desc' },
+        take: 60,
+      }),
+      prisma.registroMedicacao.findMany({
+        where: { usuarioId: USUARIO_DEMO },
+        orderBy: { dataReferencia: 'desc' },
+        take: 60,
+      }),
+      prisma.registroHidratacao.findMany({
+        where: { usuarioId: USUARIO_DEMO },
+        orderBy: { dataReferencia: 'desc' },
+        take: 60,
+      }),
+    ]);
+  
+    const paraTexto = (r) => ({ ...r, dataReferencia: r.dataReferencia.toISOString().slice(0, 10) });
+  
+    return {
+      sono: sono.map(paraTexto),
+      humor: humor.map(paraTexto),
+      medicacao: medicacao.map(paraTexto),
+      todos: [...sono, ...humor, ...medicacao, ...hidratacao].map(paraTexto),
+    };
+  }

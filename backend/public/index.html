@@ -48,6 +48,11 @@
   <p>Registro diário de rotina</p>
 </header>
 
+<section id="secaoAlertas" style="display:none; border-left: 4px solid #c08a2e;">
+  <h2>Pontos de atenção</h2>
+  <div id="alertas"></div>
+</section>
+
 <section>
   <h2>Sono</h2>
   <label>Data</label>
@@ -108,6 +113,7 @@ async function enviar(rota, corpo, avisoId) {
     aviso.className = 'aviso ok';
     aviso.textContent = 'Registrado.';
     carregarHistorico();
+    carregarAlertas();
   } catch (e) {
     aviso.className = 'aviso erro';
     aviso.textContent = e.message;
@@ -156,7 +162,30 @@ async function carregarHistorico() {
     }).join('') + '</table>';
 }
 
+async function carregarAlertas() {
+  const secao = document.getElementById('secaoAlertas');
+  const alvo = document.getElementById('alertas');
+
+  try {
+    const r = await fetch('/api/alertas');
+    const lista = await r.json();
+
+    if (!Array.isArray(lista) || lista.length === 0) {
+      secao.style.display = 'none';
+      return;
+    }
+
+    secao.style.display = 'block';
+    alvo.innerHTML = lista
+      .map(a => `<p style="margin:0 0 8px; font-size:14px;">${a.mensagem}</p>`)
+      .join('');
+  } catch (e) {
+    secao.style.display = 'none';
+  }
+}
+
 carregarHistorico();
+carregarAlertas();
 </script>
 
 </body>
