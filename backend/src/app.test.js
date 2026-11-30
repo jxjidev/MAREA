@@ -87,6 +87,39 @@ describe('API do MAREA', () => {
     expect(resposta.status).toBe(400);
   });
 
+  it('cadastra medicamento e registra a dose pela API', async () => {
+    const medicamento = await request(app)
+      .post('/api/medicamentos')
+      .send({ nome: 'Lamotrigina', dose: '100mg', horarioPrevisto: '09:00' });
+
+    expect(medicamento.status).toBe(201);
+
+    const registro = await request(app)
+      .post('/api/medicacao')
+      .send({ dataReferencia: '2026-11-20', medicamentoId: medicamento.body.id, tomado: true });
+
+    expect(registro.status).toBe(201);
+    expect(registro.body.tomado).toBe(true);
+  });
+
+  it('lista medicamentos e registros de medicação', async () => {
+    expect((await request(app).get('/api/medicamentos')).status).toBe(200);
+    expect((await request(app).get('/api/medicacao')).status).toBe(200);
+  });
+
+  it('rejeita medicamento sem nome pela API', async () => {
+    const resposta = await request(app).post('/api/medicamentos').send({ dose: '10mg' });
+    expect(resposta.status).toBe(400);
+  });
+
+  it('rejeita registro de medicação sem medicamentoId', async () => {
+    const resposta = await request(app)
+      .post('/api/medicacao')
+      .send({ dataReferencia: '2026-11-20', tomado: true });
+
+    expect(resposta.status).toBe(400);
+  });
+
   it('devolve a lista de alertas', async () => {
     const resposta = await request(app).get('/api/alertas');
 

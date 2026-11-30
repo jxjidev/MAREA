@@ -8,6 +8,10 @@ import {
   listarHidratacao,
   registrarHumor,
   listarHumor,
+  cadastrarMedicamento,
+  listarMedicamentos,
+  registrarMedicacao,
+  listarMedicacao,
   carregarRegistrosParaRegras,
 } from './registros.js';
 
@@ -28,6 +32,8 @@ describe('Repositório de registros', () => {
     await prisma.registroSono.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
     await prisma.registroHidratacao.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
     await prisma.registroHumor.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+    await prisma.registroMedicacao.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+    await prisma.medicamento.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
     await prisma.$disconnect();
   });
 
@@ -79,6 +85,58 @@ describe('Repositório de registros', () => {
     await expect(
       registrarHumor({ dataReferencia: '2026-11-13', nivel: 9 }),
     ).rejects.toThrow();
+  });
+
+  it('cadastra um medicamento', async () => {
+    const medicamento = await cadastrarMedicamento({
+      nome: 'Lítio',
+      dose: '300mg',
+      horarioPrevisto: '08:00',
+    });
+
+    expect(medicamento.nome).toBe('Lítio');
+    expect(medicamento.ativo).toBe(true);
+  });
+
+  it('usa valores padrão quando dose e horário não são informados', async () => {
+    const medicamento = await cadastrarMedicamento({ nome: 'Sem detalhes' });
+
+    expect(medicamento.dose).toBe('');
+    expect(medicamento.horarioPrevisto).toBe('08:00');
+  });
+
+  it('rejeita medicamento sem nome', async () => {
+    await expect(cadastrarMedicamento({ nome: '   ' })).rejects.toThrow();
+  });
+
+  it('registra se a medicação foi tomada', async () => {
+    const medicamento = await cadastrarMedicamento({ nome: 'Quetiapina', dose: '25mg' });
+
+    const registro = await registrarMedicacao({
+      dataReferencia: '2026-11-10',
+      medicamentoId: medicamento.id,
+      tomado: false,
+    });
+
+    expect(registro.tomado).toBe(false);
+
+    const lista = await listarMedicacao();
+    expect(lista.some((r) => r.medicamentoId === medicamento.id)).toBe(true);
+  });
+
+  it('rejeita registro de medicação sem informar se foi tomada', async () => {
+    const medicamento = await cadastrarMedicamento({ nome: 'Teste' });
+
+    await expect(
+      registrarMedicacao({ dataReferencia: '2026-11-10', medicamentoId: medicamento.id }),
+    ).rejects.toThrow();
+  });
+
+  it('lista apenas os medicamentos ativos', async () => {
+    const lista = await listarMedicamentos();
+
+    expect(Array.isArray(lista)).toBe(true);
+    expect(lista.every((m) => m.ativo === true)).toBe(true);
   });
 
   it('carrega os registros no formato que as regras esperam', async () => {

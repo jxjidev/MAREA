@@ -92,6 +92,21 @@
 </section>
 
 <section>
+  <h2>Medicação</h2>
+
+  <label>Novo medicamento</label>
+  <input type="text" id="medNome" placeholder="Nome do medicamento">
+  <div class="duo">
+    <div><label>Dose</label><input type="text" id="medDose" placeholder="300mg"></div>
+    <div><label>Horário</label><input type="time" id="medHorario" value="08:00"></div>
+  </div>
+  <button onclick="salvarMedicamento()">Cadastrar medicamento</button>
+  <div class="aviso" id="medAviso"></div>
+
+  <div id="listaMedicamentos" style="margin-top:16px;"></div>
+</section>
+
+<section>
   <h2>Histórico de sono</h2>
   <div id="historico" class="vazio">Carregando…</div>
 </section>
@@ -142,6 +157,80 @@ function salvarAgua() {
   }, 'aguaAviso');
 }
 
+function salvarMedicamento() {
+  const aviso = document.getElementById('medAviso');
+  const nome = document.getElementById('medNome').value;
+
+  fetch('/api/medicamentos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nome,
+      dose: document.getElementById('medDose').value,
+      horarioPrevisto: document.getElementById('medHorario').value,
+    }),
+  })
+    .then(async r => {
+      const dados = await r.json();
+      if (!r.ok) throw new Error(dados.erro || 'Falha ao cadastrar.');
+      aviso.className = 'aviso ok';
+      aviso.textContent = 'Medicamento cadastrado.';
+      document.getElementById('medNome').value = '';
+      document.getElementById('medDose').value = '';
+      carregarMedicamentos();
+    })
+    .catch(e => {
+      aviso.className = 'aviso erro';
+      aviso.textContent = e.message;
+    });
+}
+
+async function marcarMedicacao(id, tomado) {
+  await fetch('/api/medicacao', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dataReferencia: hoje, medicamentoId: id, tomado }),
+  });
+  carregarMedicamentos();
+  carregarAlertas();
+}
+
+async function carregarMedicamentos() {
+  const alvo = document.getElementById('listaMedicamentos');
+
+  const [rMed, rReg] = await Promise.all([
+    fetch('/api/medicamentos'),
+    fetch('/api/medicacao'),
+  ]);
+
+  const medicamentos = await rMed.json();
+  const registros = await rReg.json();
+
+  if (medicamentos.length === 0) {
+    alvo.innerHTML = '<p class="vazio">Nenhum medicamento cadastrado.</p>';
+    return;
+  }
+
+  alvo.innerHTML = '<p style="font-size:13px; color:#5a7682; margin:0 0 8px;">Hoje</p>' +
+    medicamentos.map(m => {
+      const doDia = registros.find(r =>
+        r.medicamentoId === m.id && r.dataReferencia.startsWith(hoje)
+      );
+      const estado = doDia ? (doDia.tomado ? ' — tomado' : ' — não tomado') : '';
+
+      return `
+        <div style="border-top:1px solid var(--borda); padding:10px 0;">
+          <div style="font-size:14px; margin-bottom:6px;">
+            <strong>${m.nome}</strong> ${m.dose} · ${m.horarioPrevisto}${estado}
+          </div>
+          <div class="duo">
+            <button style="padding:8px; font-size:13px;" onclick="marcarMedicacao('${m.id}', true)">Tomei</button>
+            <button style="padding:8px; font-size:13px; background:#8aa2ad;" onclick="marcarMedicacao('${m.id}', false)">Não tomei</button>
+          </div>
+        </div>`;
+    }).join('');
+}
+
 async function carregarHistorico() {
   const alvo = document.getElementById('historico');
   const r = await fetch('/api/sono');
@@ -186,6 +275,7 @@ async function carregarAlertas() {
 
 carregarHistorico();
 carregarAlertas();
+carregarMedicamentos();
 </script>
 
 </body>

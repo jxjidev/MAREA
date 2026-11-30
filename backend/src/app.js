@@ -6,6 +6,10 @@ import {
   listarHidratacao,
   registrarHumor,
   listarHumor,
+  cadastrarMedicamento,
+  listarMedicamentos,
+  registrarMedicacao,
+  listarMedicacao,
   carregarRegistrosParaRegras,
 } from './dados/registros.js';
 import { avaliarRegras } from './dominio/motor.js';
@@ -20,7 +24,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.2.0',
+      versao: '0.3.0',
       horario: new Date().toISOString(),
     });
   });
@@ -82,6 +86,40 @@ export function criarApp() {
     return res.json(await listarHumor());
   });
 
+  app.post('/api/medicamentos', async (req, res) => {
+    const { nome, dose, horarioPrevisto } = req.body;
+
+    try {
+      const medicamento = await cadastrarMedicamento({ nome, dose, horarioPrevisto });
+      return res.status(201).json(medicamento);
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/medicamentos', async (req, res) => {
+    return res.json(await listarMedicamentos());
+  });
+
+  app.post('/api/medicacao', async (req, res) => {
+    const { dataReferencia, medicamentoId, tomado, horario } = req.body;
+
+    if (!dataReferencia || !medicamentoId) {
+      return res.status(400).json({ erro: 'Informe dataReferencia e medicamentoId.' });
+    }
+
+    try {
+      const registro = await registrarMedicacao({ dataReferencia, medicamentoId, tomado, horario });
+      return res.status(201).json(registro);
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/medicacao', async (req, res) => {
+    return res.json(await listarMedicacao());
+  });
+
   app.get('/api/alertas', async (req, res) => {
     try {
       const registros = await carregarRegistrosParaRegras();
@@ -91,6 +129,6 @@ export function criarApp() {
       return res.status(500).json({ erro: erro.message });
     }
   });
-  
+
   return app;
 }

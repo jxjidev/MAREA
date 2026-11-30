@@ -62,36 +62,88 @@ export async function listarHumor(limite = 30) {
   });
 }
 
-export async function carregarRegistrosParaRegras() {
-    const [sono, humor, medicacao, hidratacao] = await Promise.all([
-      prisma.registroSono.findMany({
-        where: { usuarioId: USUARIO_DEMO },
-        orderBy: { dataReferencia: 'desc' },
-        take: 60,
-      }),
-      prisma.registroHumor.findMany({
-        where: { usuarioId: USUARIO_DEMO },
-        orderBy: { dataReferencia: 'desc' },
-        take: 60,
-      }),
-      prisma.registroMedicacao.findMany({
-        where: { usuarioId: USUARIO_DEMO },
-        orderBy: { dataReferencia: 'desc' },
-        take: 60,
-      }),
-      prisma.registroHidratacao.findMany({
-        where: { usuarioId: USUARIO_DEMO },
-        orderBy: { dataReferencia: 'desc' },
-        take: 60,
-      }),
-    ]);
-  
-    const paraTexto = (r) => ({ ...r, dataReferencia: r.dataReferencia.toISOString().slice(0, 10) });
-  
-    return {
-      sono: sono.map(paraTexto),
-      humor: humor.map(paraTexto),
-      medicacao: medicacao.map(paraTexto),
-      todos: [...sono, ...humor, ...medicacao, ...hidratacao].map(paraTexto),
-    };
+export async function cadastrarMedicamento({ nome, dose, horarioPrevisto }) {
+  if (!nome || nome.trim().length === 0) {
+    throw new Error('Informe o nome do medicamento.');
   }
+
+  return prisma.medicamento.create({
+    data: {
+      usuarioId: USUARIO_DEMO,
+      nome: nome.trim(),
+      dose: dose || '',
+      horarioPrevisto: horarioPrevisto || '08:00',
+      ativo: true,
+    },
+  });
+}
+
+export async function listarMedicamentos() {
+  return prisma.medicamento.findMany({
+    where: { usuarioId: USUARIO_DEMO, ativo: true },
+    orderBy: { horarioPrevisto: 'asc' },
+  });
+}
+
+export async function registrarMedicacao({ dataReferencia, medicamentoId, tomado, horario }) {
+  const data = new Date(`${dataReferencia}T00:00:00Z`);
+
+  if (typeof tomado !== 'boolean') {
+    throw new Error('Informe se a medicação foi tomada (verdadeiro ou falso).');
+  }
+
+  return prisma.registroMedicacao.upsert({
+    where: { medicamentoId_dataReferencia: { medicamentoId, dataReferencia: data } },
+    update: { tomado, horario },
+    create: {
+      usuarioId: USUARIO_DEMO,
+      medicamentoId,
+      dataReferencia: data,
+      tomado,
+      horario,
+    },
+  });
+}
+
+export async function listarMedicacao(limite = 30) {
+  return prisma.registroMedicacao.findMany({
+    where: { usuarioId: USUARIO_DEMO },
+    orderBy: { dataReferencia: 'desc' },
+    take: limite,
+    include: { medicamento: true },
+  });
+}
+
+export async function carregarRegistrosParaRegras() {
+  const [sono, humor, medicacao, hidratacao] = await Promise.all([
+    prisma.registroSono.findMany({
+      where: { usuarioId: USUARIO_DEMO },
+      orderBy: { dataReferencia: 'desc' },
+      take: 60,
+    }),
+    prisma.registroHumor.findMany({
+      where: { usuarioId: USUARIO_DEMO },
+      orderBy: { dataReferencia: 'desc' },
+      take: 60,
+    }),
+    prisma.registroMedicacao.findMany({
+      where: { usuarioId: USUARIO_DEMO },
+      orderBy: { dataReferencia: 'desc' },
+      take: 60,
+    }),
+    prisma.registroHidratacao.findMany({
+      where: { usuarioId: USUARIO_DEMO },
+      orderBy: { dataReferencia: 'desc' },
+      take: 60,
+    }),
+  ]);
+
+  const paraTexto = (r) => ({ ...r, dataReferencia: r.dataReferencia.toISOString().slice(0, 10) });
+
+  return {
+    sono: sono.map(paraTexto),
+    humor: humor.map(paraTexto),
+    medicacao: medicacao.map(paraTexto),
+    todos: [...sono, ...humor, ...medicacao, ...hidratacao].map(paraTexto),
+  };
+}
