@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAREA</title>
+<style>
+  :root { --mar: #1c5d7a; --fundo: #f4f8fa; --borda: #d4e2e8; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, system-ui, sans-serif;
+    background: var(--fundo); margin: 0; padding: 16px;
+    color: #1a2b33; max-width: 560px; margin: 0 auto;
+  }
+  header { padding: 24px 0 16px; }
+  h1 { color: var(--mar); margin: 0; font-size: 28px; letter-spacing: 2px; }
+  header p { margin: 4px 0 0; color: #5a7682; font-size: 14px; }
+  section {
+    background: #fff; border: 1px solid var(--borda);
+    border-radius: 12px; padding: 16px; margin-bottom: 14px;
+  }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--mar); }
+  label { display: block; font-size: 13px; color: #5a7682; margin-bottom: 4px; }
+  input, select {
+    width: 100%; padding: 10px; border: 1px solid var(--borda);
+    border-radius: 8px; font-size: 16px; margin-bottom: 10px; background: #fff;
+  }
+  .duo { display: flex; gap: 10px; }
+  .duo > div { flex: 1; }
+  button {
+    width: 100%; padding: 12px; background: var(--mar); color: #fff;
+    border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  button:active { opacity: .8; }
+  .aviso { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .ok { color: #1a7a4c; }
+  .erro { color: #b3261e; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: #5a7682; font-weight: 500; padding: 6px 0; font-size: 12px; }
+  td { padding: 8px 0; border-top: 1px solid var(--borda); }
+  .vazio { color: #8aa2ad; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MAREA</h1>
+  <p>Registro diário de rotina</p>
+</header>
+
+<section>
+  <h2>Sono</h2>
+  <label>Data</label>
+  <input type="date" id="sonoData">
+  <div class="duo">
+    <div><label>Dormi às</label><input type="time" id="sonoDormir" value="23:00"></div>
+    <div><label>Acordei às</label><input type="time" id="sonoAcordar" value="07:00"></div>
+  </div>
+  <button onclick="salvarSono()">Registrar sono</button>
+  <div class="aviso" id="sonoAviso"></div>
+</section>
+
+<section>
+  <h2>Humor</h2>
+  <label>Data</label>
+  <input type="date" id="humorData">
+  <label>Como você está</label>
+  <select id="humorNivel">
+    <option value="1">1 — muito baixo</option>
+    <option value="2">2 — baixo</option>
+    <option value="3" selected>3 — neutro</option>
+    <option value="4">4 — alto</option>
+    <option value="5">5 — muito alto</option>
+  </select>
+  <button onclick="salvarHumor()">Registrar humor</button>
+  <div class="aviso" id="humorAviso"></div>
+</section>
+
+<section>
+  <h2>Hidratação</h2>
+  <label>Data</label>
+  <input type="date" id="aguaData">
+  <label>Quantidade (ml)</label>
+  <input type="number" id="aguaMl" value="2000" step="100">
+  <button onclick="salvarAgua()">Registrar hidratação</button>
+  <div class="aviso" id="aguaAviso"></div>
+</section>
+
+<section>
+  <h2>Histórico de sono</h2>
+  <div id="historico" class="vazio">Carregando…</div>
+</section>
+
+<script>
+const hoje = new Date().toISOString().slice(0, 10);
+['sonoData', 'humorData', 'aguaData'].forEach(id => document.getElementById(id).value = hoje);
+
+async function enviar(rota, corpo, avisoId) {
+  const aviso = document.getElementById(avisoId);
+  try {
+    const r = await fetch('/api/' + rota, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    const dados = await r.json();
+    if (!r.ok) throw new Error(dados.erro || 'Falha ao registrar.');
+    aviso.className = 'aviso ok';
+    aviso.textContent = 'Registrado.';
+    carregarHistorico();
+  } catch (e) {
+    aviso.className = 'aviso erro';
+    aviso.textContent = e.message;
+  }
+}
+
+function salvarSono() {
+  enviar('sono', {
+    dataReferencia: document.getElementById('sonoData').value,
+    horaDormir: document.getElementById('sonoDormir').value,
+    horaAcordar: document.getElementById('sonoAcordar').value,
+  }, 'sonoAviso');
+}
+
+function salvarHumor() {
+  enviar('humor', {
+    dataReferencia: document.getElementById('humorData').value,
+    nivel: Number(document.getElementById('humorNivel').value),
+  }, 'humorAviso');
+}
+
+function salvarAgua() {
+  enviar('hidratacao', {
+    dataReferencia: document.getElementById('aguaData').value,
+    quantidadeMl: Number(document.getElementById('aguaMl').value),
+  }, 'aguaAviso');
+}
+
+async function carregarHistorico() {
+  const alvo = document.getElementById('historico');
+  const r = await fetch('/api/sono');
+  const lista = await r.json();
+
+  if (lista.length === 0) {
+    alvo.className = 'vazio';
+    alvo.textContent = 'Nenhum registro ainda.';
+    return;
+  }
+
+  alvo.className = '';
+  alvo.innerHTML = '<table><tr><th>Data</th><th>Dormiu</th><th>Acordou</th><th>Duração</th></tr>' +
+    lista.map(r => {
+      const d = r.dataReferencia.slice(8, 10) + '/' + r.dataReferencia.slice(5, 7);
+      const h = Math.floor(r.duracaoMin / 60) + 'h' + String(r.duracaoMin % 60).padStart(2, '0');
+      return `<tr><td>${d}</td><td>${r.horaDormir}</td><td>${r.horaAcordar}</td><td>${h}</td></tr>`;
+    }).join('') + '</table>';
+}
+
+carregarHistorico();
+</script>
+
+</body>
+</html>
