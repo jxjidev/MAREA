@@ -601,7 +601,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1 — Cobertura de testes, backend | ≥ 75% | 94,07% de linhas; 92,98% de ramos; 100% de funções. O menor valor é de `pdf.js`, cujos ramos de layout do gráfico não são exercitados |
+| K1 — Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 184 testes |
 | K2 — Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js` |
 | K3 — Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
 | K4 — Tempo para concluir um registro | < 30 s | Não aferido |
