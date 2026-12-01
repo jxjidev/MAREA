@@ -334,8 +334,6 @@ Após cada registro, o motor de regras é acionado e avalia os gatilhos ativos; 
 
 ## 4. Mockups e Experiência do Usuário (UX)
 
-> ⚠️ **SEÇÃO INTEIRAMENTE PENDENTE.** Produzir em Figma ou Excalidraw e inserir as imagens.
-
 ### 4.1 Fluxo de Navegação
 
 `Login → Dashboard → Registro → Histórico → Relatório`
@@ -344,19 +342,97 @@ Após cada registro, o motor de regras é acionado e avalia os gatilhos ativos; 
 
 ### 4.2 Wireframes ou Mockups das Telas
 
-Telas mínimas a produzir:
+As imagens desta seção são capturas da aplicação implementada, em viewport de
+telefone de 390 por 844 pontos, com dados de demonstração. Dispensam o wireframe
+porque registram a interface construída, e não uma intenção de interface.
 
-1. **Tela inicial / Dashboard**: estado do dia, atalhos de registro, alertas ativos.
-2. **Tela de registro**: fluxo principal, com a restrição de três interações (RNF12).
-3. **Tela de histórico**: gráficos comparativos das quatro variáveis.
-4. **Tela de relatório mensal**: pré-visualização e exportação.
-5. **Tela de configurações**: regras do motor e limiares.
+#### Tela inicial
 
-Para cada tela: imagem, breve descrição da funcionalidade e ações principais do usuário.
+![Tela inicial](img/10-tela-inicio.png)
+
+Apresenta o estado do dia nas quatro variáveis, cada uma com o valor registrado e
+a marca de concluído. Acima dos cartões, a caixa "Vale olhar" exibe as
+sinalizações ativas do motor de regras (RF08); na captura, MR03 e MR04. O rodapé
+declara que a aplicação não produz diagnóstico, conforme a RN06.
+
+Ações do usuário: tocar em uma variável para registrá-la, ou navegar para
+histórico e perfil pela barra inferior.
+
+#### Telas de registro
+
+Cada variável tem uma tela própria, alcançada em um toque a partir da inicial.
+Todas cumprem a restrição de três interações do RNF12: abrir, informar o valor e
+salvar.
+
+![Registro de sono](img/11-tela-registro-sono.png)
+
+O sono exibe a duração calculada em destaque e o gráfico das últimas catorze
+noites, com linha tracejada na marca de seis horas que a MR03 usa como limiar. O
+usuário informa a hora de deitar e a de acordar; a duração é derivada, inclusive
+quando o período cruza a meia-noite.
+
+![Registro de hidratação](img/12-tela-registro-agua.png)
+
+A hidratação usa um copo que se enche conforme o valor informado, com retorno
+visual imediato à digitação.
+
+![Registro de humor](img/13-tela-registro-humor.png)
+
+O humor usa a escala ordinal de cinco pontos definida na RN04, com rótulo textual
+para cada nível, evitando que o usuário precise interpretar um número.
+
+![Registro de medicação](img/14-tela-registro-medicacao.png)
+
+A medicação lista os medicamentos cadastrados e registra, para cada um, se a dose
+foi tomada ou não. O registro explícito de dose não tomada é o que alimenta a
+MR02 e a aderência do relatório mensal.
+
+#### Tela de histórico
+
+![Histórico](img/15-tela-historico.png)
+
+Apresenta as noites registradas em tabela, com dia, horário de deitar, horário de
+acordar e duração. O histórico comparativo das quatro variáveis com filtro de
+período, previsto no RF06 e no RF07, não está implementado nesta entrega; o
+estado de cada requisito está registrado na §9.1.
+
+#### Tela de relatório mensal
+
+![Relatório mensal](img/16-tela-relatorio.png)
+
+Ocupa a parte inferior da tela de histórico. O usuário escolhe o mês e recebe o
+resumo consolidado: dias com registro, noites registradas, sono médio, noites
+abaixo de seis horas, horário médio de dormir, hidratação média e aderência à
+medicação. O botão gera o PDF correspondente (RF11 e RF12).
+
+#### Tela de configurações
+
+![Regras de sinalização](img/17-tela-configuracoes.png)
+
+![Limiares e aparência](img/18-tela-aparencia.png)
+
+Reúne as seis regras do motor. Cada uma pode ser ativada ou desativada e tem seus
+limiares editáveis dentro do intervalo de 1 a 365 (RF09). Na segunda captura, a
+MR06 aparece desativada, com o campo de limiar esmaecido. Abaixo das regras, o
+seletor de aparência oferece automático, claro e escuro.
+
+#### Tema escuro
+
+![Tela inicial no tema escuro](img/19-tema-escuro-inicio.png)
+
+![Histórico no tema escuro](img/20-tema-escuro-historico.png)
+
+O tema é aplicado por variáveis de cor na raiz do documento, e não por tela. A
+preferência do sistema operacional é respeitada por padrão, e a escolha manual
+prevalece sobre ela nos dois sentidos.
 
 ### 4.3 Fluxo de Interação do Usuário
 
 Sequência a ilustrar: acesso → cadastro → primeiro registro → visualização do histórico → geração do relatório mensal.
+
+> ⚠️ **PENDENTE: diagrama do fluxo de interação.** As telas da §4.2 cobrem cada
+> etapa isoladamente; falta a figura que as encadeia. O cadastro depende da
+> autenticação (RNF05), ainda não implementada.
 
 ### 4.4 Feedback Inicial de Usuários
 
