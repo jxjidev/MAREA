@@ -560,10 +560,10 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF06 | Parcial | Histórico e gráfico implementados apenas para sono; sem filtro por período |
 | RF07 | Não implementado | |
 | RF08 | Parcial | O motor avalia as seis regras e devolve as sinalizações à interface. A persistência em `notificacao` e a notificação fora da aplicação não foram implementadas |
-| RF09 | Não implementado | Os limiares existem como parâmetros do motor (`LIMIARES_PADRAO`), prontos para receber configuração por usuário; a tabela `configuracao_regra` está criada e não é utilizada |
+| RF09 | Implementado | `GET /api/regras` e `PUT /api/regras/:codigo`. O limiar de cada regra é validado no intervalo de 1 a 365 e persistido em `configuracao_regra`; a regra também pode ser desativada |
 | RF10 | Não implementado | |
-| RF11 | Não implementado | Tabela `relatorio_mensal` criada e não utilizada |
-| RF12 | Não implementado | |
+| RF11 | Implementado | `GET /api/relatorio/:mes` consolida sono, hidratação, humor e aderência à medicação do mês. O resumo é calculado sob demanda a partir dos registros; a tabela `relatorio_mensal` permanece criada e não utilizada como cache |
+| RF12 | Implementado | `GET /api/relatorio/:mes/pdf` gera o arquivo com pdfkit, com gráficos vetoriais de sono e de humor |
 | RF13 | Não implementado | Ver §9.3 |
 | RF14 | Não implementado | Decorrente do RF13 |
 | RF15 | Implementado | Manifest, ícones e Service Worker; instalável em Android e iOS |
@@ -574,8 +574,8 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | Fluxo | Casos de uso | Situação |
 |---|---|---|
 | Registro diário | UC01–UC04 | Completo |
-| Notificação inteligente | UC06–UC07 | UC06 implementado; UC07 (configuração de limiares e lembretes) não implementado |
-| Relatório mensal | UC05, UC08 | Não implementado |
+| Notificação inteligente | UC06–UC07 | UC06 implementado; UC07 parcial: a configuração de limiares está implementada, os lembretes de medicação (RF10) não |
+| Relatório mensal | UC05, UC08 | Completo |
 
 ### 9.3 Desvio em relação ao RF13 e ao RNF03
 
@@ -601,13 +601,13 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1 — Cobertura de testes, backend | ≥ 75% | 97,87% de linhas; 100% de ramos e funções |
-| K2 — Cobertura de testes, frontend | ≥ 25% | Não aferido; não há testes de frontend |
+| K1 — Cobertura de testes, backend | ≥ 75% | 94,07% de linhas; 92,98% de ramos; 100% de funções. O menor valor é de `pdf.js`, cujos ramos de layout do gráfico não são exercitados |
+| K2 — Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js` |
 | K3 — Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
 | K4 — Tempo para concluir um registro | < 30 s | Não aferido |
 | K5 — Interações por registro | ≤ 3 | Atendido no fluxo implementado |
 | K6 — Registro offline | 100% | Não atendido; ver §9.3 |
-| K7 — Lighthouse PWA | ≥ 90 | Não aferido |
+| K7 — Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
 | K8 — Issues críticas na análise estática | 0 | Atendido |
 | K9 — Disponibilidade | ≥ 99% | Não aferido; monitoramento não implementado |
 | K10 — SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
@@ -616,23 +616,19 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | ID | Situação |
 |---|---|
-| RNF02 | Auditoria Lighthouse não executada |
 | RNF03 | Consulta offline limitada à casca da aplicação; ver §9.3 |
-| RNF04 | Atendido no backend; frontend sem testes |
 | RNF05 | Autenticação não implementada; a aplicação opera com usuário único de demonstração |
 | RNF11 | Observabilidade não implementada |
 
 ### 9.6 Próximas etapas, por ordem de dependência
 
-1. Autenticação e contas de usuário (RNF05, RF16) — precede qualquer funcionalidade
-   que dependa de titularidade dos dados.
-2. Relatório mensal em PDF (RF11, RF12) — completa o terceiro fluxo de negócio.
-3. Configuração de limiares e lembretes (RF09, RF10) — completa o segundo fluxo;
-   a estrutura de dados já existe.
-4. Histórico comparativo das quatro variáveis com filtro de período (RF06, RF07).
-5. Fila de escrita offline com resolução de conflitos (RF13, RF14) — ver §9.3.
-6. Testes de frontend até a meta de 25% (K2, RNF04).
-7. Observabilidade e monitoramento de disponibilidade (RNF11, K3, K9).
+1. Autenticação e contas de usuário (RNF05, RF16), que precede qualquer
+   funcionalidade dependente de titularidade dos dados.
+2. Lembretes de medicação via Web Push (RF10), que completa o segundo fluxo de
+   negócio.
+3. Histórico comparativo das quatro variáveis com filtro de período (RF06, RF07).
+4. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
+5. Observabilidade e monitoramento de disponibilidade (RNF11, K3, K9).
 
 ---
 
