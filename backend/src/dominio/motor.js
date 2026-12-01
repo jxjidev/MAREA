@@ -23,7 +23,12 @@ const MENSAGENS = {
   MR06: 'Seu humor alternou entre os extremos mais de uma vez nesta semana.',
 };
 
-export function avaliarRegras({ registros, hoje, limiares = LIMIARES_PADRAO }) {
+export function avaliarRegras({
+  registros,
+  hoje,
+  limiares = LIMIARES_PADRAO,
+  desligadas = [],
+}) {
   const { sono = [], medicacao = [], humor = [], todos = [] } = registros;
 
   const resultados = [
@@ -36,6 +41,6 @@ export function avaliarRegras({ registros, hoje, limiares = LIMIARES_PADRAO }) {
   ];
 
   return resultados
-    .filter((r) => r.disparou)
+    .filter((r) => r.disparou && !desligadas.includes(r.codigo))
     .map((r) => ({ codigo: r.codigo, mensagem: MENSAGENS[r.codigo] }));
 }

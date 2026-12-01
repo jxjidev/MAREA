@@ -192,3 +192,17 @@ export async function carregarMes(mes) {
     medicacao: medicacao.map(paraTexto),
   };
 }
+
+export async function carregarConfiguracoes() {
+  return prisma.configuracaoRegra.findMany({
+    where: { usuarioId: USUARIO_DEMO },
+  });
+}
+
+export async function salvarConfiguracao({ regraCodigo, ativa, limiar }) {
+  return prisma.configuracaoRegra.upsert({
+    where: { usuarioId_regraCodigo: { usuarioId: USUARIO_DEMO, regraCodigo } },
+    update: { ativa, limiar },
+    create: { usuarioId: USUARIO_DEMO, regraCodigo, ativa, limiar },
+  });
+}

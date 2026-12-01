@@ -12,10 +12,17 @@ import {
   listarMedicacao,
   carregarRegistrosParaRegras,
   carregarMes,
+  carregarConfiguracoes,
+  salvarConfiguracao,
 } from './dados/registros.js';
 import { avaliarRegras } from './dominio/motor.js';
 import { resumirMes } from './dominio/relatorio.js';
 import { gerarPdf } from './dominio/pdf.js';
+import {
+  descreverRegras,
+  limiarValido,
+  mesclarConfiguracoes,
+} from './dominio/configuracao.js';
 
 export function criarApp() {
   const app = express();
@@ -27,7 +34,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.4.0',
+      versao: '0.5.0',
       horario: new Date().toISOString(),
     });
   });
@@ -125,9 +132,45 @@ export function criarApp() {
 
   app.get('/api/alertas', async (req, res) => {
     try {
-      const registros = await carregarRegistrosParaRegras();
-      const alertas = avaliarRegras({ registros, hoje: new Date() });
+      const [registros, salvas] = await Promise.all([
+        carregarRegistrosParaRegras(),
+        carregarConfiguracoes(),
+      ]);
+      const { limiares, desligadas } = mesclarConfiguracoes(salvas);
+      const alertas = avaliarRegras({ registros, hoje: new Date(), limiares, desligadas });
       return res.json(alertas);
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/regras', async (req, res) => {
+    try {
+      const salvas = await carregarConfiguracoes();
+      return res.json(descreverRegras(salvas));
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.put('/api/regras/:codigo', async (req, res) => {
+    const { codigo } = req.params;
+    const { ativa, limiar } = req.body;
+
+    if (typeof ativa !== 'boolean') {
+      return res.status(400).json({ erro: 'Informe ativa como verdadeiro ou falso.' });
+    }
+
+    if (!limiarValido(codigo, limiar)) {
+      return res.status(400).json({
+        erro: 'Limiar inválido para esta regra. Use inteiros entre 1 e 365 nas chaves esperadas.',
+      });
+    }
+
+    try {
+      await salvarConfiguracao({ regraCodigo: codigo, ativa, limiar });
+      const salvas = await carregarConfiguracoes();
+      return res.json(descreverRegras(salvas).find((r) => r.codigo === codigo));
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
     }

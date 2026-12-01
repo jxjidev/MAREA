@@ -484,6 +484,48 @@
     transition: background .15s, border-color .15s, color .15s;
   }
   .opcoes button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+  .regra {
+    padding: 15px 0;
+    border-bottom: 1px solid var(--divisor);
+  }
+  .regra:last-of-type { border-bottom: 0; }
+
+  .regra-topo { display: flex; align-items: center; gap: 12px; }
+  .regra-nome { flex: 1; font-size: 15.5px; font-weight: 600; }
+  .regra-texto { font-size: 13.5px; color: var(--tinta-2); margin: 3px 0 0; line-height: 1.4; }
+
+  .chave {
+    position: relative;
+    width: 46px;
+    height: 27px;
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    background: var(--borda);
+    cursor: pointer;
+    transition: background .18s;
+  }
+  .chave::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .18s;
+  }
+  .chave[aria-checked="true"] { background: var(--azul); }
+  .chave[aria-checked="true"]::after { transform: translateX(19px); }
+  .chave:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .limiares { display: flex; gap: 12px; margin-top: 11px; }
+  .limiares > div { flex: 1; min-width: 0; }
+  .limiares label { font-size: 12.5px; margin-bottom: 4px; }
+  .limiares input { padding: 9px 12px; font-size: 15.5px; border-radius: 10px; }
+  .regra[data-ativa="false"] .limiares { opacity: .45; }
   .opcoes button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
 
   .navegacao {
@@ -822,6 +864,11 @@
     <p class="tipo">O login entra na próxima etapa do projeto.</p>
   </div>
 
+  <h2 class="titulo-secao">Regras de sinalização</h2>
+  <p class="vazio" id="regrasAviso">Carregando…</p>
+  <div id="listaRegras"></div>
+  <p class="recado" id="recadoRegras"></p>
+
   <h2 class="titulo-secao">Aparência</h2>
   <div class="opcoes" id="opcoesTema" role="group" aria-label="Tema">
     <button type="button" data-tema="sistema" aria-pressed="true">Automático</button>
@@ -955,6 +1002,7 @@ function abrir(destino) {
   if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
   if (destino === 'telaHistorico') carregarResumo();
   if (destino === 'telaMedicacao') carregarRemedios();
+  if (destino === 'telaPerfil') carregarRegras();
 }
 
 const HORA_VALIDA = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -1399,6 +1447,123 @@ function baixarRelatorio() {
   recado.textContent = 'Gerando o relatório de ' + MESES_NOME[Number(numero) - 1] + '…';
 
   window.location.assign('/api/relatorio/' + mes + '/pdf');
+}
+
+const REGRAS_TEXTO = {
+  MR01: { nome: 'Dias sem registro', texto: 'Avisa quando passam dias sem nenhum registro.' },
+  MR02: { nome: 'Medicação não tomada', texto: 'Avisa quando a medicação aparece como não tomada em dias seguidos.' },
+  MR03: { nome: 'Noites curtas', texto: 'Avisa quando o sono fica abaixo do limite por noites seguidas.' },
+  MR04: { nome: 'Horário irregular', texto: 'Avisa quando o horário de dormir varia muito na semana.' },
+  MR05: { nome: 'Humor num extremo', texto: 'Avisa quando o humor fica num extremo da escala por dias seguidos.' },
+  MR06: { nome: 'Alternância de humor', texto: 'Avisa quando o humor alterna entre extremos na mesma semana.' },
+};
+
+const LIMIAR_TEXTO = {
+  dias: 'Dias',
+  horas: 'Horas',
+  noites: 'Noites',
+  alternancias: 'Alternâncias',
+};
+
+let regrasCarregadas = [];
+
+async function carregarRegras() {
+  const aviso = $('regrasAviso');
+  const lista = $('listaRegras');
+
+  try {
+    const resposta = await fetch('/api/regras');
+    if (!resposta.ok) throw new Error('falhou');
+    regrasCarregadas = await resposta.json();
+  } catch (erro) {
+    lista.innerHTML = '';
+    aviso.hidden = false;
+    aviso.textContent = 'Não foi possível carregar as regras agora.';
+    olharRede();
+    return;
+  }
+
+  aviso.hidden = true;
+  lista.innerHTML = regrasCarregadas.map(desenharRegra).join('');
+}
+
+function desenharRegra(regra) {
+  const info = REGRAS_TEXTO[regra.codigo] || { nome: regra.codigo, texto: '' };
+
+  const campos = Object.keys(regra.limiar).map((chave) => (
+    '<div><label for="lim-' + regra.codigo + '-' + chave + '">'
+    + (LIMIAR_TEXTO[chave] || chave)
+    + '</label><input type="number" min="1" max="365" step="1" id="lim-'
+    + regra.codigo + '-' + chave + '" data-codigo="' + regra.codigo
+    + '" data-chave="' + chave + '" value="' + regra.limiar[chave] + '"></div>'
+  )).join('');
+
+  return '<div class="regra" data-ativa="' + regra.ativa + '" id="regra-' + regra.codigo + '">'
+    + '<div class="regra-topo">'
+    + '<span class="regra-nome">' + info.nome + '</span>'
+    + '<button type="button" class="chave" role="switch" aria-checked="' + regra.ativa
+    + '" aria-label="Ativar ' + info.nome + '" data-codigo="' + regra.codigo + '"></button>'
+    + '</div>'
+    + '<p class="regra-texto">' + info.texto + '</p>'
+    + '<div class="limiares">' + campos + '</div>'
+    + '</div>';
+}
+
+$('listaRegras').addEventListener('click', (evento) => {
+  const chave = evento.target.closest('.chave');
+  if (!chave) return;
+
+  const regra = regrasCarregadas.find((r) => r.codigo === chave.dataset.codigo);
+  regra.ativa = !regra.ativa;
+  chave.setAttribute('aria-checked', String(regra.ativa));
+  $('regra-' + regra.codigo).dataset.ativa = String(regra.ativa);
+  salvarRegra(regra);
+});
+
+$('listaRegras').addEventListener('change', (evento) => {
+  const campo = evento.target.closest('input[data-codigo]');
+  if (!campo) return;
+
+  const regra = regrasCarregadas.find((r) => r.codigo === campo.dataset.codigo);
+  const valor = Number(campo.value);
+
+  if (!Number.isInteger(valor) || valor < 1 || valor > 365) {
+    campo.value = regra.limiar[campo.dataset.chave];
+    avisarRegras('Use um número inteiro entre 1 e 365.', false);
+    return;
+  }
+
+  regra.limiar[campo.dataset.chave] = valor;
+  salvarRegra(regra);
+});
+
+function avisarRegras(texto, deuCerto) {
+  const recado = $('recadoRegras');
+  recado.className = 'recado ' + (deuCerto ? 'ok' : 'falha');
+  recado.textContent = texto;
+}
+
+async function salvarRegra(regra) {
+  try {
+    const resposta = await fetch('/api/regras/' + regra.codigo, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ativa: regra.ativa, limiar: regra.limiar }),
+    });
+
+    if (!resposta.ok) {
+      const dados = await resposta.json();
+      throw new Error(dados.erro || 'Não foi possível salvar.');
+    }
+
+    avisarRegras('Salvo.', true);
+    atualizarInicio();
+  } catch (erro) {
+    avisarRegras(erro.message === 'Failed to fetch'
+      ? 'Sem conexão. A alteração não foi salva.'
+      : erro.message, false);
+    carregarRegras();
+  }
 }
 
 async function carregarRemedios() {

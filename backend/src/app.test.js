@@ -152,6 +152,72 @@ describe('API do MAREA', () => {
     expect(resposta.status).toBe(404);
   });
 
+  it('lista as seis regras com limiar e padrão', async () => {
+    const resposta = await request(app).get('/api/regras');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toHaveLength(6);
+
+    const mr03 = resposta.body.find((r) => r.codigo === 'MR03');
+    expect(mr03.padrao).toEqual({ horas: 6, noites: 3 });
+    expect(mr03).toHaveProperty('ativa');
+    expect(mr03).toHaveProperty('limiar');
+  });
+
+  it('salva um limiar novo e devolve a regra atualizada', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: true, limiar: { dias: 5 } });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.codigo).toBe('MR01');
+    expect(resposta.body.limiar).toEqual({ dias: 5 });
+    expect(resposta.body.padrao).toEqual({ dias: 3 });
+  });
+
+  it('desliga uma regra e ela some dos alertas', async () => {
+    await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: false, limiar: { dias: 3 } });
+
+    const alertas = await request(app).get('/api/alertas');
+
+    expect(alertas.status).toBe(200);
+    expect(alertas.body.some((a) => a.codigo === 'MR01')).toBe(false);
+  });
+
+  it('recusa limiar com chave errada', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR03')
+      .send({ ativa: true, limiar: { horas: 7 } });
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa limiar que não é inteiro positivo', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: true, limiar: { dias: 0 } });
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa regra desconhecida', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR99')
+      .send({ ativa: true, limiar: { dias: 3 } });
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa quando ativa não é booleano', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: 'sim', limiar: { dias: 3 } });
+
+    expect(resposta.status).toBe(400);
+  });
+
   it('entrega um PDF do mês que tem registros', async () => {
     await request(app)
       .post('/api/sono')
