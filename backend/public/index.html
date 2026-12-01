@@ -412,6 +412,35 @@
 
   .titulo-secao { font-size: 15px; font-weight: 600; margin: 28px 0 13px; }
 
+  .resumo { background: var(--cartao); border-radius: 16px; padding: 4px 17px; margin-bottom: 16px; }
+  .resumo-linha {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divisor);
+  }
+  .resumo-linha:last-child { border-bottom: 0; }
+  .resumo-linha span:first-child { flex: 1; font-size: 14.5px; color: var(--tinta-2); }
+  .resumo-linha span:last-child { font-size: 16px; font-weight: 600; }
+
+  .secundario {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--icone);
+    border: 1.5px solid var(--icone);
+    border-radius: 13px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .secundario:hover { background: var(--cartao); }
+  .secundario:disabled { opacity: .45; cursor: default; }
+  .secundario:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
   .avatar {
     display: flex;
     align-items: center;
@@ -747,6 +776,21 @@
   </table>
   <p class="vazio" id="semHistorico">Nada registrado ainda.</p>
 
+  <h2 class="titulo-secao">Relatório mensal</h2>
+
+  <div class="campo">
+    <label for="relatorioMes">Mês</label>
+    <input type="month" id="relatorioMes">
+  </div>
+
+  <div class="resumo" id="resumoMes" hidden></div>
+  <p class="vazio" id="semResumo" hidden>Nenhum registro neste mês.</p>
+
+  <button class="secundario" id="baixarPdf" onclick="baixarRelatorio()" disabled>
+    Baixar PDF
+  </button>
+  <p class="recado" id="recadoRelatorio"></p>
+
 </section>
 
 <section id="telaPerfil" class="tela" hidden data-volta="navPerfil">
@@ -896,6 +940,7 @@ function abrir(destino) {
   window.scrollTo(0, 0);
 
   if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
+  if (destino === 'telaHistorico') carregarResumo();
   if (destino === 'telaMedicacao') carregarRemedios();
 }
 
@@ -1248,6 +1293,92 @@ function desenharMare(registros, legenda) {
   $('grafInicio').textContent = diaMes(String(registros[0].dataReferencia).slice(0, 10));
   $('grafFim').textContent =
     diaMes(String(registros[registros.length - 1].dataReferencia).slice(0, 10));
+}
+
+const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+                    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+$('relatorioMes').value = HOJE.slice(0, 7);
+$('relatorioMes').addEventListener('change', carregarResumo);
+
+function emHoras(minutos) {
+  return minutos === null ? '—' : horasMinutos(minutos);
+}
+
+async function carregarResumo() {
+  const mes = $('relatorioMes').value;
+  const caixa = $('resumoMes');
+  const vazio = $('semResumo');
+  const botao = $('baixarPdf');
+
+  $('recadoRelatorio').textContent = '';
+  $('recadoRelatorio').className = 'recado';
+
+  if (!mes) {
+    caixa.hidden = true;
+    vazio.hidden = true;
+    botao.disabled = true;
+    return;
+  }
+
+  let resumo;
+  try {
+    const resposta = await fetch('/api/relatorio/' + mes);
+    if (!resposta.ok) throw new Error('nao foi possivel carregar');
+    resumo = await resposta.json();
+  } catch (erro) {
+    caixa.hidden = true;
+    vazio.hidden = true;
+    botao.disabled = true;
+    olharRede();
+    return;
+  }
+
+  if (resumo.diasComRegistro === 0) {
+    caixa.hidden = true;
+    vazio.hidden = false;
+    botao.disabled = true;
+    return;
+  }
+
+  const litros = resumo.hidratacao.mediaMl === null
+    ? '—'
+    : (resumo.hidratacao.mediaMl / 1000).toFixed(1).replace('.', ',') + ' L';
+
+  const aderencia = resumo.medicacao.aderencia === null
+    ? '—'
+    : Math.round(resumo.medicacao.aderencia * 100) + '%';
+
+  const linhas = [
+    ['Dias com registro', resumo.diasComRegistro + ' de ' + resumo.dias],
+    ['Noites registradas', String(resumo.sono.noites)],
+    ['Sono médio', emHoras(resumo.sono.duracaoMediaMin)],
+    ['Noites abaixo de 6 h', String(resumo.sono.noitesAbaixoDe6h)],
+    ['Horário médio de dormir', resumo.sono.horarioMedioDormir || '—'],
+    ['Hidratação média', litros],
+    ['Aderência à medicação', aderencia],
+  ];
+
+  caixa.innerHTML = linhas
+    .map(([rotulo, valor]) =>
+      '<div class="resumo-linha"><span>' + rotulo + '</span><span>' + valor + '</span></div>')
+    .join('');
+
+  caixa.hidden = false;
+  vazio.hidden = true;
+  botao.disabled = false;
+}
+
+function baixarRelatorio() {
+  const mes = $('relatorioMes').value;
+  if (!mes) return;
+
+  const recado = $('recadoRelatorio');
+  const [ano, numero] = mes.split('-');
+  recado.className = 'recado ok';
+  recado.textContent = 'Gerando o relatório de ' + MESES_NOME[Number(numero) - 1] + '…';
+
+  window.location.assign('/api/relatorio/' + mes + '/pdf');
 }
 
 async function carregarRemedios() {

@@ -147,3 +147,48 @@ export async function carregarRegistrosParaRegras() {
     todos: [...sono, ...humor, ...medicacao, ...hidratacao].map(paraTexto),
   };
 }
+
+const FORMATO_MES = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+function limitesDoMes(mes) {
+  const partes = FORMATO_MES.exec(mes);
+
+  if (partes === null) {
+    throw new Error(`Mês inválido: "${mes}". Use o formato AAAA-MM.`);
+  }
+
+  const ano = Number(partes[1]);
+  const mesNumero = Number(partes[2]);
+
+  return {
+    primeiroDia: new Date(Date.UTC(ano, mesNumero - 1, 1)),
+    primeiroDoSeguinte: new Date(Date.UTC(ano, mesNumero, 1)),
+  };
+}
+
+export async function carregarMes(mes) {
+  const { primeiroDia, primeiroDoSeguinte } = limitesDoMes(mes);
+
+  const periodo = {
+    usuarioId: USUARIO_DEMO,
+    dataReferencia: { gte: primeiroDia, lt: primeiroDoSeguinte },
+  };
+
+  const ordem = { orderBy: { dataReferencia: 'asc' } };
+
+  const [sono, hidratacao, humor, medicacao] = await Promise.all([
+    prisma.registroSono.findMany({ where: periodo, ...ordem }),
+    prisma.registroHidratacao.findMany({ where: periodo, ...ordem }),
+    prisma.registroHumor.findMany({ where: periodo, ...ordem }),
+    prisma.registroMedicacao.findMany({ where: periodo, ...ordem }),
+  ]);
+
+  const paraTexto = (r) => ({ ...r, dataReferencia: r.dataReferencia.toISOString().slice(0, 10) });
+
+  return {
+    sono: sono.map(paraTexto),
+    hidratacao: hidratacao.map(paraTexto),
+    humor: humor.map(paraTexto),
+    medicacao: medicacao.map(paraTexto),
+  };
+}

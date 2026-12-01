@@ -11,8 +11,11 @@ import {
   registrarMedicacao,
   listarMedicacao,
   carregarRegistrosParaRegras,
+  carregarMes,
 } from './dados/registros.js';
 import { avaliarRegras } from './dominio/motor.js';
+import { resumirMes } from './dominio/relatorio.js';
+import { gerarPdf } from './dominio/pdf.js';
 
 export function criarApp() {
   const app = express();
@@ -24,7 +27,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.3.0',
+      versao: '0.4.0',
       horario: new Date().toISOString(),
     });
   });
@@ -128,6 +131,39 @@ export function criarApp() {
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
     }
+  });
+
+  app.get('/api/relatorio/:mes', async (req, res) => {
+    try {
+      const registros = await carregarMes(req.params.mes);
+      return res.json(resumirMes(registros, req.params.mes));
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/relatorio/:mes/pdf', async (req, res) => {
+    let registros;
+    let resumo;
+
+    try {
+      registros = await carregarMes(req.params.mes);
+      resumo = resumirMes(registros, req.params.mes);
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+
+    if (resumo.diasComRegistro === 0) {
+      return res.status(404).json({ erro: 'Não há registros neste mês para gerar o relatório.' });
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition',
+      `attachment; filename="marea-${req.params.mes}.pdf"`);
+
+    const documento = gerarPdf(resumo, registros.sono);
+    documento.pipe(res);
+    return undefined;
   });
 
   return app;

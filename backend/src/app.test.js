@@ -126,4 +126,48 @@ describe('API do MAREA', () => {
     expect(resposta.status).toBe(200);
     expect(Array.isArray(resposta.body)).toBe(true);
   });
+
+  it('devolve o resumo do mês', async () => {
+    const resposta = await request(app).get('/api/relatorio/2026-11');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.mes).toBe('2026-11');
+    expect(resposta.body.dias).toBe(30);
+    expect(resposta.body).toHaveProperty('sono');
+    expect(resposta.body).toHaveProperty('hidratacao');
+    expect(resposta.body).toHaveProperty('humor');
+    expect(resposta.body).toHaveProperty('medicacao');
+  });
+
+  it('recusa um mês fora do formato', async () => {
+    const resposta = await request(app).get('/api/relatorio/2026-13');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body).toHaveProperty('erro');
+  });
+
+  it('recusa gerar PDF de mês sem registro', async () => {
+    const resposta = await request(app).get('/api/relatorio/1990-01/pdf');
+
+    expect(resposta.status).toBe(404);
+  });
+
+  it('entrega um PDF do mês que tem registros', async () => {
+    await request(app)
+      .post('/api/sono')
+      .send({ dataReferencia: '2026-07-10', horaDormir: '23:00', horaAcordar: '07:00' });
+
+    const resposta = await request(app)
+      .get('/api/relatorio/2026-07/pdf')
+      .buffer()
+      .parse((res, callback) => {
+        const pedacos = [];
+        res.on('data', (pedaco) => pedacos.push(pedaco));
+        res.on('end', () => callback(null, Buffer.concat(pedacos)));
+      });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers['content-type']).toContain('application/pdf');
+    expect(resposta.body.subarray(0, 4).toString()).toBe('%PDF');
+  });
 });
