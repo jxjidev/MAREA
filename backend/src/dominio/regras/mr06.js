@@ -5,9 +5,9 @@ function inicioDoDia(data) {
   return new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate()));
 }
 
-export function avaliarMR07(registros, hoje, limiarAlternancias) {
+export function avaliarMR06(registros, hoje, limiarAlternancias) {
   if (!Number.isInteger(limiarAlternancias) || limiarAlternancias < 1) {
-    throw new Error('O limiar de MR07 deve ser um inteiro maior ou igual a 1.');
+    throw new Error('O limiar de MR06 deve ser um inteiro maior ou igual a 1.');
   }
 
   const fim = inicioDoDia(hoje);
