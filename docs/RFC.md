@@ -1,11 +1,11 @@
-# RFC: Request for Comments — Projeto de Portfólio
-**Engenharia de Software – Católica SC**
+# RFC: Request for Comments do Projeto de Portfólio
+**Engenharia de Software, Católica SC**
 
 ## Identificação
 
 | Campo | Conteúdo |
 |---|---|
-| **Título do Projeto** | MAREA — Aplicação Web Progressiva de apoio ao automonitoramento de rotina para pessoas com Transtorno Bipolar |
+| **Título do Projeto** | MAREA: Aplicação Web Progressiva de apoio ao automonitoramento de rotina para pessoas com Transtorno Bipolar |
 | **Linha de Projeto (Direction)** | Web Apps |
 | **Autor** | Gabriel Costa dos Santos |
 | **Data da Proposta** | 12/08/2026 |
@@ -25,7 +25,7 @@ O Transtorno Bipolar (TB) é uma condição psiquiátrica crônica caracterizada
 
 **Quem sofre com o problema.** Pessoas diagnosticadas com TB que precisam acompanhar a própria rotina entre consultas, e que hoje dependem de memória ou de anotações dispersas para relatar ao profissional de saúde como foi o período.
 
-**Em que contexto ocorre.** O intervalo entre consultas costuma ser de semanas ou meses. Nesse período, o paciente é a única fonte de informação sobre o próprio estado — e a recuperação retrospectiva desses dados é imprecisa, especialmente durante episódios de humor alterado, quando a percepção do próprio comportamento fica comprometida.
+**Em que contexto ocorre.** O intervalo entre consultas costuma ser de semanas ou meses. Nesse período, o paciente é a única fonte de informação sobre o próprio estado, e a recuperação retrospectiva desses dados é imprecisa, especialmente durante episódios de humor alterado, quando a percepção do próprio comportamento fica comprometida.
 
 **Como é resolvido atualmente.**
 - Anotações manuais em papel, agenda ou aplicativos de notas genéricos.
@@ -40,13 +40,13 @@ O Transtorno Bipolar (TB) é uma condição psiquiátrica crônica caracterizada
 - Soluções orientadas ao acompanhamento clínico pressupõem vínculo ativo com um profissional, situação que não corresponde à realidade de parte do público.
 - Interfaces com muitos campos de preenchimento tendem a gerar abandono, justamente no período em que o registro é mais necessário.
 
-**Fundamentação.** Faurholt-Jepsen et al. (2019) investigam o potencial de dados objetivos coletados por smartphones como marcador do TB. Em revisão posterior, os mesmos autores ponderam que a evidência disponível ainda não permite tratar esses dados como marcador confiável da atividade da doença (FAURHOLT-JEPSEN et al., 2018) — o que sustenta a opção do MAREA por registros conscientes feitos pelo próprio usuário, em vez de inferência automática por sensores. Quanto ao sono, Takaesu (2018) documenta a irregularidade do ritmo sono-vigília como marcador de traço do TB, com potencial de anteceder recaídas, e Tonon et al. (2024) descrevem alterações de fase, estrutura e duração do sono associadas a pior qualidade de vida e maiores taxas de recaída. Anmella et al. (2022) reúnem, em revisão sistemática com meta-análise, evidência de eficácia de intervenções digitais voltadas ao TB.
+**Fundamentação.** Faurholt-Jepsen et al. (2019) investigam o potencial de dados objetivos coletados por smartphones como marcador do TB. Em revisão posterior, os mesmos autores ponderam que a evidência disponível ainda não permite tratar esses dados como marcador confiável da atividade da doença (FAURHOLT-JEPSEN et al., 2018), o que sustenta a opção do MAREA por registros conscientes feitos pelo próprio usuário, em vez de inferência automática por sensores. Quanto ao sono, Takaesu (2018) documenta a irregularidade do ritmo sono-vigília como marcador de traço do TB, com potencial de anteceder recaídas, e Tonon et al. (2024) descrevem alterações de fase, estrutura e duração do sono associadas a pior qualidade de vida e maiores taxas de recaída. Anmella et al. (2022) reúnem, em revisão sistemática com meta-análise, evidência de eficácia de intervenções digitais voltadas ao TB.
 
-> ⚠️ **PENDENTE — inserir evidência visual.** O modelo pede exemplos reais, prints de processos atuais ou descrição de fluxos existentes. Sugestão: print de uma anotação manual real (anonimizada) ou fotografia do caderno de registro usado por um usuário.
+> ⚠️ **PENDENTE: inserir evidência visual.** O modelo pede exemplos reais, prints de processos atuais ou descrição de fluxos existentes. Sugestão: print de uma anotação manual real (anonimizada) ou fotografia do caderno de registro usado por um usuário.
 
 ### 1.2 Origem da Demanda e Evidências
 
-> ⚠️ **SEÇÃO CRÍTICA — PENDENTE.** Esta seção depende do parceiro externo exigido pela curricularização da extensão (PAC VIII). Sem ela, a RFC fica incompleta e o PAC VIII não fecha.
+> ⚠️ **SEÇÃO CRÍTICA, PENDENTE.** Esta seção depende do parceiro externo exigido pela curricularização da extensão (PAC VIII). Sem ela, a RFC fica incompleta e o PAC VIII não fecha.
 
 **Demanda Externa**
 - Nome da organização: `[A DEFINIR]`
@@ -55,18 +55,18 @@ O Transtorno Bipolar (TB) é uma condição psiquiátrica crônica caracterizada
 
 Candidatos a parceiro, em ordem de viabilidade:
 1. Psiquiatra ou psicólogo com CNPJ, em Joinville, que atenda pacientes com TB.
-2. ABRATA — Associação Brasileira de Familiares, Amigos e Portadores de Transtornos Afetivos.
+2. ABRATA, Associação Brasileira de Familiares, Amigos e Portadores de Transtornos Afetivos.
 3. Grupo de apoio ou associação local de saúde mental.
-4. CAPS de Joinville — adequado no mérito, porém com tramitação institucional mais lenta.
+4. CAPS de Joinville, adequado no mérito, porém com tramitação institucional mais lenta.
 
 **Pesquisa com Usuários**
 - Número de participantes: `[A DEFINIR]`
-- Instrumento: `[A DEFINIR — sugestão: questionário online de 8 a 10 perguntas]`
+- Instrumento: `[A DEFINIR: sugestão: questionário online de 8 a 10 perguntas]`
 - Principais dores identificadas: `[A DEFINIR]`
 - Padrões observados: `[A DEFINIR]`
 
 **Evidência de Interesse**
-- `[A DEFINIR — carta de intenção do parceiro, feedback de usuários ou resultados de formulário]`
+- `[A DEFINIR: carta de intenção do parceiro, feedback de usuários ou resultados de formulário]`
 
 ### 1.3 Análise de Soluções Existentes (Benchmark)
 
@@ -95,7 +95,7 @@ Candidatos a parceiro, em ordem de viabilidade:
 - **Funcionalidades principais:** registro amplo de sintomas, medicação, sono e fatores de estilo de vida.
 - **Limitações:** volume elevado de campos de preenchimento, com risco de abandono; modelo por assinatura.
 
-> ⚠️ **PENDENTE — validar por uso direto.** As limitações acima foram levantadas a partir de informações públicas. Instalar e usar cada aplicativo por alguns dias, confirmar as afirmações e capturar prints das interfaces, conforme exige o modelo.
+> ⚠️ **PENDENTE: validar por uso direto.** As limitações acima foram levantadas a partir de informações públicas. Instalar e usar cada aplicativo por alguns dias, confirmar as afirmações e capturar prints das interfaces, conforme exige o modelo.
 
 #### Comparação
 
@@ -109,12 +109,12 @@ Candidatos a parceiro, em ordem de viabilidade:
 
 #### Diferencial do Projeto
 
-O MAREA não se propõe a suprir uma ausência de ferramentas — o mercado já dispõe de soluções consolidadas. A proposta atende a um recorte específico ainda pouco explorado, delimitado em quatro eixos:
+O MAREA não se propõe a suprir uma ausência de ferramentas, pois o mercado já dispõe de soluções consolidadas. A proposta atende a um recorte específico ainda pouco explorado, delimitado em quatro eixos:
 
 1. **Distribuição sem intermediários.** Por ser uma Aplicação Web Progressiva, dispensa lojas de aplicativos: acesso imediato pelo navegador e instalação opcional no dispositivo, reduzindo a barreira de entrada e o consumo de armazenamento.
 2. **Autonomia do usuário.** Enquanto as soluções predominantes se estruturam em torno do vínculo com um profissional, o MAREA é projetado para o autogerenciamento, contemplando também quem não mantém acompanhamento clínico ativo.
 3. **Privacidade como decisão arquitetural.** Registros mantidos localmente sempre que a funcionalidade permitir; compartilhamento apenas por exportação deliberada do usuário.
-4. **Conjunto integrado de variáveis.** Sono, hidratação, medicação e humor em uma mesma linha do tempo — combinação pouco frequente nas soluções analisadas.
+4. **Conjunto integrado de variáveis.** Sono, hidratação, medicação e humor em uma mesma linha do tempo, combinação pouco frequente nas soluções analisadas.
 
 ### 1.4 Público-Alvo
 
@@ -124,7 +124,7 @@ O MAREA não se propõe a suprir uma ausência de ferramentas — o mercado já 
 
 **Nível de conhecimento técnico esperado.** Baixo. O usuário sabe usar um navegador e aplicativos de celular, mas não deve precisar entender o conceito de PWA, instalação ou sincronização para obter valor do sistema.
 
-**Público secundário.** Profissionais de saúde que recebem o relatório mensal exportado pelo paciente. Não são usuários do sistema — não possuem conta nem acesso — mas são destinatários do principal artefato de saída.
+**Público secundário.** Profissionais de saúde que recebem o relatório mensal exportado pelo paciente. Não são usuários do sistema, não possuem conta nem acesso, mas são destinatários do principal artefato de saída.
 
 ### 1.5 Objetivos do Projeto
 
@@ -145,8 +145,8 @@ Desenvolver uma Aplicação Web Progressiva, com experiência mobile-first, que 
 
 | # | Métrica | Meta | Como será medida |
 |---|---|---|---|
-| K1 | Cobertura de testes unitários — backend | ≥ 75% | Relatório de cobertura no pipeline de CI |
-| K2 | Cobertura de testes unitários — frontend | ≥ 25% | Relatório de cobertura no pipeline de CI |
+| K1 | Cobertura de testes unitários no backend | ≥ 75% | Relatório de cobertura no pipeline de CI |
+| K2 | Cobertura de testes unitários no frontend | ≥ 25% | Relatório de cobertura no pipeline de CI |
 | K3 | Tempo de resposta da API (p95) | < 300 ms | Métricas de observabilidade em produção |
 | K4 | Tempo para concluir um registro diário | < 30 s | Teste de usabilidade cronometrado |
 | K5 | Interações por registro | ≤ 3 toques | Inspeção do fluxo implementado |
@@ -162,19 +162,19 @@ Desenvolver uma Aplicação Web Progressiva, com experiência mobile-first, que 
 
 ### 2.1 Personas
 
-> ⚠️ **PENDENTE — refinar após a pesquisa com usuários (§1.2).** As personas abaixo são hipóteses de trabalho e devem ser confirmadas ou corrigidas com dados reais.
+> ⚠️ **PENDENTE: refinar após a pesquisa com usuários (§1.2).** As personas abaixo são hipóteses de trabalho e devem ser confirmadas ou corrigidas com dados reais.
 
-**Persona 1 — Marina, 29 anos, analista administrativa**
+**Persona 1: Marina, 29 anos, analista administrativa**
 - **Contexto:** diagnóstico de TB tipo II há três anos, em tratamento medicamentoso contínuo, consultas trimestrais.
 - **Objetivos:** chegar à consulta com um relato preciso do que aconteceu no período; perceber padrões antes que virem crise.
 - **Dificuldades:** esquece detalhes entre consultas; já tentou registrar em papel e abandonou; em fases depressivas não tem energia para preencher formulários longos.
 
-**Persona 2 — Rafael, 41 anos, autônomo**
+**Persona 2: Rafael, 41 anos, autônomo**
 - **Contexto:** diagnóstico há mais de dez anos; sem acompanhamento profissional ativo no momento, por razões financeiras.
 - **Objetivos:** manter algum controle sobre a própria rotina, especialmente a adesão à medicação e a regularidade do sono.
 - **Dificuldades:** desconfia de aplicativos que enviam dados de saúde para servidores; não quer criar conta nem vincular o registro a um profissional.
 
-**Persona 3 — Dra. Helena, 47 anos, psiquiatra** *(usuária indireta)*
+**Persona 3: Dra. Helena, 47 anos, psiquiatra** *(usuária indireta)*
 - **Contexto:** atende pacientes com TB em consultório particular.
 - **Objetivos:** obter do paciente um relato estruturado do período entre consultas.
 - **Dificuldades:** relatos verbais imprecisos; não tem interesse em aprender um novo sistema nem em manter conta em plataforma de terceiros.
@@ -249,7 +249,7 @@ Os três fluxos de negócio completos exigidos pela linha Web Apps são: **regis
 | RN07 | O usuário pode desativar individualmente qualquer regra de notificação. |
 | RN08 | A exclusão de conta remove todos os registros associados de forma definitiva. |
 
-**Motor de regras — gatilhos previstos**
+**Motor de regras: gatilhos previstos**
 
 | ID | Condição | Ação | Limiar padrão (configurável) |
 |---|---|---|---|
@@ -262,7 +262,7 @@ Os três fluxos de negócio completos exigidos pela linha Web Apps são: **regis
 
 O motor é implementado como sistema baseado em regras, com avaliação determinística sobre os registros do usuário. A escolha por regras explícitas, em vez de modelo de aprendizado de máquina, decorre de três fatores: previsibilidade do comportamento em um domínio de saúde mental; testabilidade unitária, que contribui diretamente para a meta de cobertura; e execução local, sem envio de dados sensíveis a serviços de terceiros.
 
-A MR06 foi identificada durante a implementação do fluxo de notificação. Enquanto a MR05 observa permanência em um polo, a MR06 observa a troca entre polos opostos dentro da janela semanal — padrão que a MR05 não captura, por definição, já que exige dias consecutivos no mesmo extremo. As duas regras são complementares e operam sobre o mesmo conjunto de registros de humor.
+A MR06 foi identificada durante a implementação do fluxo de notificação. Enquanto a MR05 observa permanência em um polo, a MR06 observa a troca entre polos opostos dentro da janela semanal, padrão que a MR05 não captura, por definição, já que exige dias consecutivos no mesmo extremo. As duas regras são complementares e operam sobre o mesmo conjunto de registros de humor.
 
 ### 2.6 Fora do Escopo
 
@@ -270,7 +270,7 @@ O sistema **não** contemplará:
 
 - Diagnóstico, previsão clínica ou qualquer forma de recomendação terapêutica.
 - Substituição de acompanhamento profissional.
-- Área de acesso para profissionais de saúde ("consultório online") com armazenamento de prontuários — registrado como evolução futura (§10).
+- Área de acesso para profissionais de saúde ("consultório online") com armazenamento de prontuários, registrado como evolução futura (§10).
 - Vínculo entre contas de paciente e profissional.
 - Envio automático de relatórios a terceiros.
 - Coleta automática de dados por sensores do dispositivo.
@@ -305,11 +305,11 @@ Acesso pelo navegador
 
 Após cada registro, o motor de regras é acionado e avalia os gatilhos ativos; havendo condição satisfeita, uma notificação é emitida.
 
-**Diagrama de atividades — registro diário**
+**Diagrama de atividades: registro diário**
 
 ![Diagrama de Atividades](img/02-atividades-registro.svg)
 
-**Diagrama de sequência — registro com sincronização**
+**Diagrama de sequência: registro com sincronização**
 
 ![Diagrama de Sequência](img/03-sequencia-registro.svg)
 
@@ -346,11 +346,11 @@ Após cada registro, o motor de regras é acionado e avalia os gatilhos ativos; 
 
 Telas mínimas a produzir:
 
-1. **Tela inicial / Dashboard** — estado do dia, atalhos de registro, alertas ativos.
-2. **Tela de registro** — fluxo principal, com a restrição de três interações (RNF12).
-3. **Tela de histórico** — gráficos comparativos das quatro variáveis.
-4. **Tela de relatório mensal** — pré-visualização e exportação.
-5. **Tela de configurações** — regras do motor e limiares.
+1. **Tela inicial / Dashboard**: estado do dia, atalhos de registro, alertas ativos.
+2. **Tela de registro**: fluxo principal, com a restrição de três interações (RNF12).
+3. **Tela de histórico**: gráficos comparativos das quatro variáveis.
+4. **Tela de relatório mensal**: pré-visualização e exportação.
+5. **Tela de configurações**: regras do motor e limiares.
 
 Para cada tela: imagem, breve descrição da funcionalidade e ações principais do usuário.
 
@@ -360,7 +360,7 @@ Sequência a ilustrar: acesso → cadastro → primeiro registro → visualizaç
 
 ### 4.4 Feedback Inicial de Usuários
 
-`[A DEFINIR — coletar após os mockups, junto ao parceiro externo]`
+`[A DEFINIR: coletar após os mockups, junto ao parceiro externo]`
 
 ---
 
@@ -370,18 +370,18 @@ Sequência a ilustrar: acesso → cadastro → primeiro registro → visualizaç
 
 Os três níveis são apresentados a seguir, acompanhados da descrição textual correspondente.
 
-**Nível 1 — Contexto**
+**Nível 1: Contexto**
 
-![C4 Nível 1 — Contexto](img/05-c4-contexto.svg)
+![C4 Nível 1: Contexto](img/05-c4-contexto.svg)
 
 - **Atores:** Usuário (pessoa com TB). O profissional de saúde é destinatário externo do relatório, não usuário do sistema.
 - **Sistema:** MAREA.
 - **Sistemas externos:** navegador do usuário (Service Worker, armazenamento local, API de notificações); serviço de e-mail transacional para recuperação de senha.
 - **Fluxo de valor:** o usuário registra a rotina → o sistema processa, armazena e avalia regras → devolve notificações, gráficos e relatório mensal → o usuário compartilha o relatório com o profissional por meio externo.
 
-**Nível 2 — Containers**
+**Nível 2: Containers**
 
-![C4 Nível 2 — Containers](img/06-c4-containers.svg)
+![C4 Nível 2: Containers](img/06-c4-containers.svg)
 
 | Container | Tecnologia | Responsabilidade |
 |---|---|---|
@@ -389,20 +389,20 @@ Os três níveis são apresentados a seguir, acompanhados da descrição textual
 | API | Node.js + Express | Regras de negócio, persistência, motor de regras |
 | Banco de dados | PostgreSQL + Prisma ORM | Persistência dos registros e das configurações |
 | Proxy reverso | Nginx | Terminação TLS e encaminhamento para a API |
-| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos (não implementado — §9) |
+| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos (não implementado, §9) |
 
 Comunicação entre a PWA e a API por JSON sobre HTTPS.
 
-**Nível 3 — Componentes (dentro da API)**
+**Nível 3: Componentes (dentro da API)**
 
-![C4 Nível 3 — Componentes](img/07-c4-componentes.svg)
+![C4 Nível 3: Componentes](img/07-c4-componentes.svg)
 
-- **Controladores** — recepção das requisições HTTP e validação de entrada.
-- **Serviços de domínio** — regras de negócio de registro, histórico e relatório.
-- **Motor de regras** — avaliação dos gatilhos MR01–MR06.
-- **Repositórios** — acesso a dados, isolando o ORM do domínio.
-- **Módulo de autenticação** — emissão e verificação de tokens.
-- **Camada de observabilidade** — exposição de métricas e logs estruturados.
+- **Controladores**: recepção das requisições HTTP e validação de entrada.
+- **Serviços de domínio**: regras de negócio de registro, histórico e relatório.
+- **Motor de regras**: avaliação dos gatilhos MR01–MR06.
+- **Repositórios**: acesso a dados, isolando o ORM do domínio.
+- **Módulo de autenticação**: emissão e verificação de tokens.
+- **Camada de observabilidade**: exposição de métricas e logs estruturados.
 
 ### 5.2 Modelo de Dados
 
@@ -422,16 +422,16 @@ Entidades principais:
 
 Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 
-![Modelo de Dados — DER](img/08-der.svg)
+![Modelo de Dados: DER](img/08-der.svg)
 
 ### 5.3 Principais Componentes
 
-- **PWA (frontend)** — telas de registro, histórico e relatório; Service Worker para cache e funcionamento offline; fila de sincronização.
-- **API REST** — endpoints de autenticação, registros, configurações e relatório.
-- **Motor de regras** — módulo isolado, sem dependência de framework, com alta cobertura de testes unitários.
-- **Gerador de relatório** — composição do PDF mensal com gráficos.
-- **Camada de persistência** — repositórios sobre PostgreSQL.
-- **Pipeline de CI/CD** — build, testes, cobertura, análise estática e deploy.
+- **PWA (frontend)**: telas de registro, histórico e relatório; Service Worker para cache e funcionamento offline; fila de sincronização.
+- **API REST**: endpoints de autenticação, registros, configurações e relatório.
+- **Motor de regras**: módulo isolado, sem dependência de framework, com alta cobertura de testes unitários.
+- **Gerador de relatório**: composição do PDF mensal com gráficos.
+- **Camada de persistência**: repositórios sobre PostgreSQL.
+- **Pipeline de CI/CD**: build, testes, cobertura, análise estática e deploy.
 
 ### 5.4 Stack Tecnológica
 
@@ -475,10 +475,10 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 
 ## 6. Segurança e Privacidade
 
-- **OWASP Top 10** — validação de entrada em todos os endpoints; consultas parametrizadas contra injeção; proteção de sessão; cabeçalhos de segurança; verificação de dependências vulneráveis no pipeline.
-- **Autenticação e autorização** — senhas com hash e sal; tokens com expiração; verificação de propriedade do recurso em toda requisição (RN01).
-- **Transporte** — HTTPS obrigatório.
-- **Análise contínua** — SonarCloud no pipeline, bloqueando merge com issues críticas.
+- **OWASP Top 10**: validação de entrada em todos os endpoints; consultas parametrizadas contra injeção; proteção de sessão; cabeçalhos de segurança; verificação de dependências vulneráveis no pipeline.
+- **Autenticação e autorização**: senhas com hash e sal; tokens com expiração; verificação de propriedade do recurso em toda requisição (RN01).
+- **Transporte**: HTTPS obrigatório.
+- **Análise contínua**: SonarCloud no pipeline, bloqueando merge com issues críticas.
 
 ### 6.1 Privacidade e LGPD
 
@@ -503,7 +503,7 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 | **M0** | Definição do parceiro externo e início do trâmite de convênio | 28/08/2026 (sexta-feira) |
 | **M1** | Primeira orientação evidenciada; RFC v2.0 aprovada, com a mudança de banco registrada em ata | 04/09/2026 (sexta-feira) |
 | **M2** | Setup: repositório público, CI/CD, SonarCloud, PostgreSQL, ambiente de produção provisionado, prova de conceito de PWA | 18/09/2026 (sexta-feira) |
-| **M3** | Segunda orientação evidenciada — **gate de habilitação** | 30/09/2026 (quarta-feira) |
+| **M3** | Segunda orientação evidenciada, **gate de habilitação** | 30/09/2026 (quarta-feira) |
 | **M4** | Fluxo 1 concluído: registro diário das quatro variáveis, com testes | 16/10/2026 (sexta-feira) |
 | **M5** | Fluxo 2 concluído: motor de regras e notificações, com testes; terceira orientação | 30/10/2026 (sexta-feira) |
 | **M6** | Fluxo 3 concluído: histórico, gráficos e relatório mensal em PDF; quarta orientação | 13/11/2026 (sexta-feira) |
@@ -526,11 +526,11 @@ FAURHOLT-JEPSEN, M. et al. Smartphone-based objective monitoring in bipolar diso
 
 FAURHOLT-JEPSEN, M. et al. Objective smartphone data as a potential diagnostic marker of bipolar disorder. **Australian and New Zealand Journal of Psychiatry**, 2019. DOI: 10.1177/0004867418808900.
 
-FIELDING, R. T. **Architectural Styles and the Design of Network-based Software Architectures.** Tese (Doutorado) — University of California, Irvine, 2000.
+FIELDING, R. T. **Architectural Styles and the Design of Network-based Software Architectures.** Tese (Doutorado), University of California, Irvine, 2000.
 
 OWASP FOUNDATION. **OWASP Top 10.** Disponível em: https://owasp.org/www-project-top-ten/.
 
-PRESSMAN, R.; MAXIM, B. **Engenharia de Software — Uma Abordagem Profissional.** 9. ed. Porto Alegre: AMGH, 2016.
+PRESSMAN, R.; MAXIM, B. **Engenharia de Software: Uma Abordagem Profissional.** 9. ed. Porto Alegre: AMGH, 2016.
 
 SOMMERVILLE, I. **Software Engineering.** 10. ed. Boston: Addison-Wesley, 2015.
 
@@ -538,7 +538,7 @@ TAKAESU, Y. Circadian rhythm in bipolar disorder: a review of the literature. **
 
 TONON, A. C. et al. Sleep and circadian disruption in bipolar disorders: from psychopathology to digital phenotyping in clinical practice. **Psychiatry and Clinical Neurosciences**, v. 78, n. 11, p. 654-666, 2024. DOI: 10.1111/pcn.13729.
 
-> ⚠️ **PENDENTE — acrescentar documentação técnica** de React, Vite, Node.js, Express, PostgreSQL, Service Worker (MDN) e do modelo C4, conforme exige o item "documentação técnica" do modelo.
+> ⚠️ **PENDENTE: acrescentar documentação técnica** de React, Vite, Node.js, Express, PostgreSQL, Service Worker (MDN) e do modelo C4, conforme exige o item "documentação técnica" do modelo.
 
 ---
 
@@ -601,16 +601,16 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1 — Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 184 testes |
-| K2 — Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js` |
-| K3 — Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
-| K4 — Tempo para concluir um registro | < 30 s | Não aferido |
-| K5 — Interações por registro | ≤ 3 | Atendido no fluxo implementado |
-| K6 — Registro offline | 100% | Não atendido; ver §9.3 |
-| K7 — Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
-| K8 — Issues críticas na análise estática | 0 | Atendido |
-| K9 — Disponibilidade | ≥ 99% | Não aferido; monitoramento não implementado |
-| K10 — SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 184 testes |
+| K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js` |
+| K3: Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
+| K4: Tempo para concluir um registro | < 30 s | Não aferido |
+| K5: Interações por registro | ≤ 3 | Atendido no fluxo implementado |
+| K6: Registro offline | 100% | Não atendido; ver §9.3 |
+| K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
+| K8: Issues críticas na análise estática | 0 | Atendido |
+| K9: Disponibilidade | ≥ 99% | Não aferido; monitoramento não implementado |
+| K10: SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
 
 ### 9.5 Requisitos não funcionais pendentes
 
@@ -634,19 +634,19 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 ## 10. Apêndices
 
-### Apêndice A — Evolução futura
+### Apêndice A: Evolução futura
 
 **Área para profissionais de saúde ("consultório online").** Ambiente autenticado no qual o profissional acessaria os relatórios mensais de pacientes vinculados, com histórico preservado. A funcionalidade foi avaliada e deliberadamente excluída do escopo desta entrega por três motivos: exigiria controle de acesso baseado em papéis e vínculo consentido entre contas, com custo incompatível com o prazo; implicaria armazenamento centralizado de dados de saúde de terceiros, elevando a exposição sob a LGPD; e contrariaria o eixo de privacidade local que constitui o diferencial do produto (§1.3). Permanece como direção natural de evolução, condicionada a respaldo jurídico e clínico adequado.
 
 **Demais direções:** integração opcional com dados de sono de dispositivos vestíveis; internacionalização; modo para cuidador ou familiar com consentimento explícito.
 
-### Apêndice B — Repositório e artefatos
+### Apêndice B: Repositório e artefatos
 
 - Repositório: https://github.com/jxjidev/MAREA
 - Aplicação em produção: https://18.229.105.19.nip.io
 - Documentação técnica: [DECISOES-TECNICAS.md](DECISOES-TECNICAS.md), [INFRAESTRUTURA.md](INFRAESTRUTURA.md), [DIAGRAMAS.md](DIAGRAMAS.md)
 - Protótipo navegável: a própria aplicação em produção
 
-### Apêndice C — Instrumentos de pesquisa
+### Apêndice C: Instrumentos de pesquisa
 
-`[A DEFINIR — questionário aplicado aos usuários e roteiro de entrevista com o parceiro externo]`
+`[A DEFINIR: questionário aplicado aos usuários e roteiro de entrevista com o parceiro externo]`
