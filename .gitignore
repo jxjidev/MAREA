@@ -8,4 +8,5 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
-.scannerwork/coverage-frontend/
+.scannerwork/
+coverage-frontend/
