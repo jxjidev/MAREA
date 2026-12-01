@@ -428,11 +428,17 @@ prevalece sobre ela nos dois sentidos.
 
 ### 4.3 Fluxo de Interação do Usuário
 
-Sequência a ilustrar: acesso → cadastro → primeiro registro → visualização do histórico → geração do relatório mensal.
+Sequência: acesso → cadastro → primeiro registro → visualização do histórico → geração do relatório mensal.
 
-> ⚠️ **PENDENTE: diagrama do fluxo de interação.** As telas da §4.2 cobrem cada
-> etapa isoladamente; falta a figura que as encadeia. O cadastro depende da
-> autenticação (RNF05), ainda não implementada.
+![Fluxo de interação do usuário](img/21-fluxo-interacao.svg)
+
+O diagrama percorre o caminho completo, do primeiro acesso à entrega do relatório
+ao profissional de saúde. A interface de cada etapa está nas figuras da §4.2.
+
+A etapa de cadastro depende da autenticação (RNF05), não implementada nesta
+entrega. A aplicação opera hoje com um usuário único de demonstração e o acesso
+leva direto à tela inicial. A etapa consta no diagrama por ser a prevista, e está
+assinalada como dependente para não sugerir funcionalidade existente.
 
 ### 4.4 Feedback Inicial de Usuários
 
