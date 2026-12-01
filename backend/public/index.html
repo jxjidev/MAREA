@@ -158,6 +158,21 @@
 
   .tela { max-width: 440px; margin: 0 auto; padding: 0 20px; }
 
+  /* A tela entra pelo lado da navegação: avançar vem da direita, voltar
+     vem da esquerda. É um deslocamento curto, o bastante para dizer a
+     direção sem empurrar a página para os lados. */
+  .tela.entra-avanca { animation: entra-da-direita .26s cubic-bezier(.2, .7, .3, 1) both; }
+  .tela.entra-volta  { animation: entra-da-esquerda .26s cubic-bezier(.2, .7, .3, 1) both; }
+
+  @keyframes entra-da-direita {
+    from { opacity: 0; transform: translate3d(18px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes entra-da-esquerda {
+    from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+
   svg.icone { display: block; width: 22px; height: 22px; flex: none; }
 
   /* ---------- topo com maré ---------- */
@@ -234,6 +249,14 @@
   .linha .feito { font-size: 14.5px; font-weight: 400; color: var(--tinta-2); }
   .linha .check { display: flex; color: var(--ok); }
   .linha .check svg { width: 21px; height: 21px; }
+
+  /* O check só anima quando acaba de aparecer, nunca ao abrir a tela:
+     ele confirma o que a pessoa fez agora. */
+  .linha .check.surgiu { animation: surge-check .3s cubic-bezier(.2, .9, .3, 1.25); }
+  @keyframes surge-check {
+    from { opacity: 0; transform: scale(.4); }
+    to   { opacity: 1; transform: none; }
+  }
 
   /* ---------- vale olhar ---------- */
 
@@ -318,6 +341,11 @@
 
   .recado { font-size: 14.5px; margin: 13px 0 0; text-align: center; }
   .recado:empty { margin: 0; }
+  .recado.ok, .recado.falha { animation: surge-recado .22s ease-out; }
+  @keyframes surge-recado {
+    from { opacity: 0; transform: translateY(-5px); }
+    to   { opacity: 1; transform: none; }
+  }
   .recado.ok { color: var(--ok); }
   .recado.falha { color: var(--erro); }
 
@@ -325,6 +353,38 @@
 
   .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
   .onda-dados svg { display: block; width: 100%; height: auto; }
+
+  /* A linha da maré é desenhada da esquerda para a direita quando a
+     tela abre: o traço acompanha a passagem dos dias. */
+  .mare-linha { animation: traca-mare .8s ease-out both; }
+  .mare-agua  { animation: enche-mare .8s ease-out both; }
+
+  @keyframes traca-mare {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to   { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+  @keyframes enche-mare {
+    from { opacity: 0; }
+    to   { opacity: .24; }
+  }
+
+  /* Atalhos de hidratação: ninguém digita "2000" todo dia. */
+  .atalhos { display: flex; gap: 9px; margin-bottom: 20px; }
+  .atalhos button {
+    flex: 1;
+    padding: 11px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--borda);
+    background: var(--superficie);
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .atalhos button:hover { border-color: var(--icone); color: var(--tinta); }
+  .atalhos button:active { background: var(--cartao); }
+  .atalhos button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
 
   .legenda {
     display: flex;
@@ -473,7 +533,16 @@
 
   [hidden] { display: none !important; }
 
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* Quem pediu menos movimento no sistema recebe o app inteiro sem
+     animação — inclusive as que entram sozinhas ao abrir uma tela. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -584,6 +653,12 @@
   <div class="campo">
     <label for="aguaMl">Quantidade em mililitros</label>
     <input type="number" id="aguaMl" value="2000" step="100" min="0">
+  </div>
+  <div class="atalhos" id="atalhosAgua" role="group" aria-label="Somar à quantidade">
+    <button type="button" data-ml="200">+200</button>
+    <button type="button" data-ml="300">+300</button>
+    <button type="button" data-ml="500">+500</button>
+    <button type="button" data-ml="0">Zerar</button>
   </div>
   <button class="salvar" onclick="salvarAgua()">Salvar</button>
   <p class="recado" id="recadoAgua"></p>
@@ -862,12 +937,28 @@ const TELAS = ['telaInicio', 'telaAgua', 'telaSono', 'telaHumor',
 
 const NA_BARRA = ['navInicio', 'navHistorico', 'navPerfil'];
 
+/* O Início é a raiz; tudo o que se abre a partir dele é "avançar", e
+   sair de uma dessas telas é "voltar". A direção decide de que lado a
+   tela entra. */
+const RAIZES = ['telaInicio', 'telaHistorico', 'telaPerfil'];
+let telaAtual = 'telaInicio';
+
 function abrir(destino) {
+  if (destino === telaAtual) return;
+
+  const voltando = RAIZES.includes(destino) && !RAIZES.includes(telaAtual);
+  telaAtual = destino;
+
   TELAS.forEach((tela) => { $(tela).hidden = tela !== destino; });
+
+  const alvo = $(destino);
+  alvo.classList.remove('entra-avanca', 'entra-volta');
+  void alvo.offsetWidth;                       // reinicia a animação
+  alvo.classList.add(voltando ? 'entra-volta' : 'entra-avanca');
 
   /* As telas de detalhe saem do Início, então a barra continua
      apontando para lá enquanto elas estão abertas. */
-  const aceso = $(destino).dataset.volta || 'navInicio';
+  const aceso = alvo.dataset.volta || 'navInicio';
   NA_BARRA.forEach((botao) => {
     if (botao === aceso) $(botao).setAttribute('aria-current', 'page');
     else $(botao).removeAttribute('aria-current');
@@ -878,6 +969,48 @@ function abrir(destino) {
   if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
   if (destino === 'telaMedicacao') carregarRemedios();
 }
+
+/* ---------- prévia enquanto a pessoa digita ----------
+   O número do topo deixa de ficar parado até salvar. O cálculo que
+   vale continua sendo o do servidor (src/dominio/regras/sono.js);
+   isto aqui é só o reflexo imediato do que está nos campos. */
+
+const HORA_VALIDA = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function duracaoPrevista(dormir, acordar) {
+  if (!HORA_VALIDA.test(dormir) || !HORA_VALIDA.test(acordar)) return null;
+  const paraMinutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const inicio = paraMinutos(dormir);
+  const fim = paraMinutos(acordar);
+  return fim > inicio ? fim - inicio : 1440 - inicio + fim;   // vira a meia-noite
+}
+
+function preverSono() {
+  const minutos = duracaoPrevista($('sonoDormir').value, $('sonoAcordar').value);
+  $('sonoTotal').textContent = minutos === null ? '—' : horasMinutos(minutos);
+}
+
+['sonoDormir', 'sonoAcordar'].forEach((id) => {
+  $(id).addEventListener('input', preverSono);
+});
+
+function preverAgua() {
+  const ml = Math.max(0, Number($('aguaMl').value) || 0);
+  $('aguaTotal').innerHTML =
+    (ml / 1000).toFixed(1).replace('.', ',') + '<small> L</small>';
+  encherCopo(ml);
+}
+
+$('aguaMl').addEventListener('input', preverAgua);
+
+$('atalhosAgua').addEventListener('click', (evento) => {
+  const botao = evento.target.closest('button');
+  if (!botao) return;
+  const soma = Number(botao.dataset.ml);
+  const atual = Math.max(0, Number($('aguaMl').value) || 0);
+  $('aguaMl').value = soma === 0 ? 0 : atual + soma;
+  preverAgua();
+});
 
 /* ---------- escala de humor ---------- */
 
@@ -999,7 +1132,17 @@ async function marcar(id, tomado) {
    medicação, ter registrado "1 de 2" não é o dia completo. */
 function marcarFeito(textoId, checkId, texto, completo = true) {
   $(textoId).textContent = texto === null ? '' : texto;
-  $(checkId).hidden = texto === null || !completo;
+
+  const check = $(checkId);
+  const mostrar = texto !== null && completo;
+  const surgindo = mostrar && check.hidden;    // estava escondido até agora
+  check.hidden = !mostrar;
+
+  if (surgindo) {
+    check.classList.remove('surgiu');
+    void check.offsetWidth;
+    check.classList.add('surgiu');
+  }
 }
 
 async function atualizarInicio() {
@@ -1053,21 +1196,58 @@ async function atualizarInicio() {
 }
 
 /* A onda da tela de água não é enfeite: o nível sobe com o quanto
-   já foi bebido, tomando 2,5 L como copo cheio. */
+   já foi bebido, tomando 2,5 L como copo cheio. E sobe subindo — o
+   nível desliza até o novo valor em vez de pular, que é o que torna
+   a mudança legível quando a pessoa usa os atalhos. */
 const COPO_ML = 2500;
+const VAZIO = 54;
+const CHEIO = 12;
 
-function encherCopo(ml) {
-  const fracao = Math.max(0, Math.min(1, ml / COPO_ML));
-  const nivel = 54 - fracao * 42;          // de 54 (vazio) a 12 (cheio)
+let nivelDoCopo = VAZIO;
+let animacaoDoCopo = null;
 
-  const onda = 'M0,' + nivel.toFixed(1) +
+function ondaNoNivel(nivel) {
+  return 'M0,' + nivel.toFixed(1) +
     ' C66,' + (nivel - 9).toFixed(1) + ' 133,' + (nivel - 9).toFixed(1) +
     ' 200,' + nivel.toFixed(1) +
     ' C266,' + (nivel + 9).toFixed(1) + ' 333,' + (nivel + 9).toFixed(1) +
     ' 400,' + nivel.toFixed(1);
+}
 
+function desenharCopo(nivel) {
+  const onda = ondaNoNivel(nivel);
   $('aguaLinha').setAttribute('d', onda);
   $('aguaOnda').setAttribute('d', onda + ' L400,64 L0,64 Z');
+}
+
+function encherCopo(ml) {
+  const fracao = Math.max(0, Math.min(1, ml / COPO_ML));
+  const destino = VAZIO - fracao * (VAZIO - CHEIO);
+
+  if (animacaoDoCopo) cancelAnimationFrame(animacaoDoCopo);
+
+  const semMovimento =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (semMovimento) {
+    nivelDoCopo = destino;
+    desenharCopo(destino);
+    return;
+  }
+
+  const partida = nivelDoCopo;
+  const comeco = performance.now();
+  const DURACAO = 420;
+
+  function passo(agora) {
+    const t = Math.min(1, (agora - comeco) / DURACAO);
+    const suave = 1 - Math.pow(1 - t, 3);     // desacelera no fim
+    nivelDoCopo = partida + (destino - partida) * suave;
+    desenharCopo(nivelDoCopo);
+    animacaoDoCopo = t < 1 ? requestAnimationFrame(passo) : null;
+  }
+
+  animacaoDoCopo = requestAnimationFrame(passo);
 }
 
 /* ---------- vale olhar ---------- */
@@ -1161,8 +1341,9 @@ function desenharMare(registros, legenda) {
       '<line x1="0" y1="' + seisHoras.toFixed(1) + '" x2="' + L +
         '" y2="' + seisHoras.toFixed(1) +
         '" stroke="var(--grafico-referencia)" stroke-width="1" stroke-dasharray="3 5"/>' +
-      '<path d="' + agua + '" fill="var(--grafico-area)" opacity=".24"/>' +
-      '<path d="' + linha + '" fill="none" stroke="var(--grafico-linha)" ' +
+      '<path class="mare-agua" d="' + agua + '" fill="var(--grafico-area)"/>' +
+      '<path class="mare-linha" pathLength="1" d="' + linha +
+        '" fill="none" stroke="var(--grafico-linha)" ' +
         'stroke-width="2" stroke-linecap="round"/>' +
     '</svg>';
 
