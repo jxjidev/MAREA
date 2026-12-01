@@ -16,16 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  /* ---------------------------------------------------------------
-     Tema claro é o padrão. O escuro entra sozinho quando o sistema
-     pede, e pode ser forçado nos dois sentidos pelo Perfil:
-       data-tema="claro"  → claro sempre
-       data-tema="escuro" → escuro sempre
-       sem atributo       → acompanha o sistema
-     --------------------------------------------------------------- */
-
-  :root {
+<style>  :root {
     --fundo: #F4F8FE;
     --superficie: #FFFFFF;
     --cartao: #E8F1FC;
@@ -131,8 +122,6 @@
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-  /* O fundo precisa estar no html também: quando o conteúdo é curto,
-     o body não chega ao pé da janela e o branco do navegador vaza. */
   html {
     -webkit-text-size-adjust: 100%;
     background: var(--fundo);
@@ -158,9 +147,6 @@
 
   .tela { max-width: 440px; margin: 0 auto; padding: 0 20px; }
 
-  /* A tela entra pelo lado da navegação: avançar vem da direita, voltar
-     vem da esquerda. É um deslocamento curto, o bastante para dizer a
-     direção sem empurrar a página para os lados. */
   .tela.entra-avanca { animation: entra-da-direita .26s cubic-bezier(.2, .7, .3, 1) both; }
   .tela.entra-volta  { animation: entra-da-esquerda .26s cubic-bezier(.2, .7, .3, 1) both; }
 
@@ -175,8 +161,6 @@
 
   svg.icone { display: block; width: 22px; height: 22px; flex: none; }
 
-  /* ---------- topo com maré ---------- */
-
   .topo { margin: 0 -20px 4px; }
   .topo svg { display: block; width: 100%; height: 86px; }
 
@@ -190,8 +174,6 @@
     margin: 0;
   }
   .subtitulo { font-size: 17px; color: var(--tinta-2); margin: 2px 0 0; }
-
-  /* ---------- telas de detalhe ---------- */
 
   .barra { display: flex; align-items: center; padding: 20px 0 6px; }
   .voltar {
@@ -222,8 +204,6 @@
   .numerao small { font-size: 28px; font-weight: 600; }
   .rotulo { font-size: 14px; color: var(--tinta-2); margin: 4px 0 0; }
 
-  /* ---------- lista do registro diário ---------- */
-
   .linha {
     display: flex;
     align-items: center;
@@ -250,15 +230,11 @@
   .linha .check { display: flex; color: var(--ok); }
   .linha .check svg { width: 21px; height: 21px; }
 
-  /* O check só anima quando acaba de aparecer, nunca ao abrir a tela:
-     ele confirma o que a pessoa fez agora. */
   .linha .check.surgiu { animation: surge-check .3s cubic-bezier(.2, .9, .3, 1.25); }
   @keyframes surge-check {
     from { opacity: 0; transform: scale(.4); }
     to   { opacity: 1; transform: none; }
   }
-
-  /* ---------- vale olhar ---------- */
 
   .sem-rede {
     background: var(--aviso-fundo);
@@ -273,8 +249,6 @@
   .atencao h2 { font-size: 14px; font-weight: 600; color: var(--aviso); margin: 0 0 7px; }
   .atencao p { margin: 0 0 7px; font-size: 14.5px; line-height: 1.45; }
   .atencao p:last-child { margin-bottom: 0; }
-
-  /* ---------- formulários ---------- */
 
   .campo { margin-bottom: 18px; }
   label { display: block; font-size: 13.5px; color: var(--tinta-2); margin-bottom: 6px; }
@@ -312,8 +286,6 @@
   .salvar:hover { background: var(--azul-forte); }
   .salvar:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 
-  /* ---------- escala de humor ---------- */
-
   .escala { display: flex; gap: 9px; margin-bottom: 8px; }
   .escala button {
     flex: 1;
@@ -349,13 +321,9 @@
   .recado.ok { color: var(--ok); }
   .recado.falha { color: var(--erro); }
 
-  /* ---------- gráficos ---------- */
-
   .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
   .onda-dados svg { display: block; width: 100%; height: auto; }
 
-  /* A linha da maré é desenhada da esquerda para a direita quando a
-     tela abre: o traço acompanha a passagem dos dias. */
   .mare-linha { animation: traca-mare .8s ease-out both; }
   .mare-agua  { animation: enche-mare .8s ease-out both; }
 
@@ -368,7 +336,6 @@
     to   { opacity: .24; }
   }
 
-  /* Atalhos de hidratação: ninguém digita "2000" todo dia. */
   .atalhos { display: flex; gap: 9px; margin-bottom: 20px; }
   .atalhos button {
     flex: 1;
@@ -394,8 +361,6 @@
     margin-top: 10px;
   }
 
-  /* ---------- tabela ---------- */
-
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   thead th {
     text-align: left;
@@ -409,8 +374,6 @@
   tbody td { padding: 13px 0; border-bottom: 1px solid var(--divisor); }
   tbody td:nth-child(2), tbody td:nth-child(3) { color: var(--tinta-2); font-size: 14px; }
   tbody td:last-child { font-weight: 600; }
-
-  /* ---------- medicação ---------- */
 
   .remedio {
     display: flex;
@@ -439,7 +402,7 @@
   }
   .dupla button:hover { border-color: var(--tinta-3); }
   .dupla button.sim[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
-  /* registrar uma falta não é confirmação a celebrar nem erro a alarmar */
+
   .dupla button.nao[aria-pressed="true"] {
     background: var(--falta-fundo);
     border-color: var(--falta-borda);
@@ -448,8 +411,6 @@
   .dupla button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
 
   .titulo-secao { font-size: 15px; font-weight: 600; margin: 28px 0 13px; }
-
-  /* ---------- perfil ---------- */
 
   .avatar {
     display: flex;
@@ -483,8 +444,6 @@
   .opcoes button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
   .opcoes button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
 
-  /* ---------- barra inferior ---------- */
-
   .navegacao {
     position: fixed;
     left: 0; right: 0; bottom: 0;
@@ -512,8 +471,6 @@
   .navegacao button[aria-current="page"] { color: var(--icone); }
   .navegacao button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: -3px; }
 
-  /* Em tela larga o app continua sendo a coluna de celular, então a
-     barra acompanha a largura dela em vez de atravessar o monitor. */
   @media (min-width: 560px) {
     .navegacao {
       left: 50%;
@@ -526,15 +483,11 @@
     }
   }
 
-  /* ---------- diversos ---------- */
-
   .vazio { color: var(--tinta-3); font-size: 15px; line-height: 1.5; margin: 0; }
   .rodape { margin-top: 30px; font-size: 13px; color: var(--tinta-3); line-height: 1.6; }
 
   [hidden] { display: none !important; }
 
-  /* Quem pediu menos movimento no sistema recebe o app inteiro sem
-     animação — inclusive as que entram sozinhas ao abrir uma tela. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .01ms !important;
@@ -563,7 +516,6 @@
 
 <main>
 
-<!-- ======================= INÍCIO ======================= -->
 <section id="telaInicio" class="tela">
 
   <div class="topo" aria-hidden="true">
@@ -623,7 +575,6 @@
 
 </section>
 
-<!-- ======================= ÁGUA ======================= -->
 <section id="telaAgua" class="tela" hidden data-volta="navInicio">
 
   <div class="barra">
@@ -665,7 +616,6 @@
 
 </section>
 
-<!-- ======================= SONO ======================= -->
 <section id="telaSono" class="tela" hidden data-volta="navInicio">
 
   <div class="barra">
@@ -710,7 +660,6 @@
 
 </section>
 
-<!-- ======================= HUMOR ======================= -->
 <section id="telaHumor" class="tela" hidden data-volta="navInicio">
 
   <div class="barra">
@@ -744,7 +693,6 @@
 
 </section>
 
-<!-- ======================= MEDICAÇÃO ======================= -->
 <section id="telaMedicacao" class="tela" hidden data-volta="navInicio">
 
   <div class="barra">
@@ -782,7 +730,6 @@
 
 </section>
 
-<!-- ======================= HISTÓRICO ======================= -->
 <section id="telaHistorico" class="tela" hidden data-volta="navHistorico">
 
   <div class="barra"></div>
@@ -802,7 +749,6 @@
 
 </section>
 
-<!-- ======================= PERFIL ======================= -->
 <section id="telaPerfil" class="tela" hidden data-volta="navPerfil">
 
   <div class="topo" aria-hidden="true">
@@ -836,7 +782,6 @@
 
 </main>
 
-<!-- ======================= BARRA INFERIOR ======================= -->
 <nav class="navegacao" aria-label="Seções">
   <ul>
     <li>
@@ -860,13 +805,7 @@
   </ul>
 </nav>
 
-<script>
-'use strict';
-
-/* ---------- tema ----------
-   Sem escolha salva, o app segue o sistema. A escolha manual vale
-   só neste navegador; se o armazenamento estiver bloqueado (aba
-   anônima, por exemplo), o app continua funcionando no automático. */
+<script>'use strict';
 
 const TEMA_SALVO = 'marea:tema';
 
@@ -898,7 +837,7 @@ document.getElementById('opcoesTema').addEventListener('click', (evento) => {
   const botao = evento.target.closest('button');
   if (!botao) return;
   const tema = botao.dataset.tema;
-  try { localStorage.setItem(TEMA_SALVO, tema); } catch (erro) { /* segue sem salvar */ }
+  try { localStorage.setItem(TEMA_SALVO, tema); } catch (erro) {  }
   aplicarTema(tema);
 });
 
@@ -907,9 +846,6 @@ window.matchMedia('(prefers-color-scheme: dark)')
     if (lerTema() === 'sistema') aplicarTema('sistema');
   });
 
-/* ---------- data local ----------
-   toISOString devolve UTC. No fuso do Brasil, depois das 21h isso
-   já seria o dia seguinte — o registro cairia na data errada. */
 function diaLocal(d = new Date()) {
   const ajustada = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
   return ajustada.toISOString().slice(0, 10);
@@ -930,16 +866,11 @@ const horasMinutos = (min) =>
 
 ['sonoData', 'humorData', 'aguaData'].forEach((id) => { $(id).value = HOJE; });
 
-/* ---------- navegação ---------- */
-
 const TELAS = ['telaInicio', 'telaAgua', 'telaSono', 'telaHumor',
                'telaMedicacao', 'telaHistorico', 'telaPerfil'];
 
 const NA_BARRA = ['navInicio', 'navHistorico', 'navPerfil'];
 
-/* O Início é a raiz; tudo o que se abre a partir dele é "avançar", e
-   sair de uma dessas telas é "voltar". A direção decide de que lado a
-   tela entra. */
 const RAIZES = ['telaInicio', 'telaHistorico', 'telaPerfil'];
 let telaAtual = 'telaInicio';
 
@@ -953,11 +884,9 @@ function abrir(destino) {
 
   const alvo = $(destino);
   alvo.classList.remove('entra-avanca', 'entra-volta');
-  void alvo.offsetWidth;                       // reinicia a animação
+  void alvo.offsetWidth;
   alvo.classList.add(voltando ? 'entra-volta' : 'entra-avanca');
 
-  /* As telas de detalhe saem do Início, então a barra continua
-     apontando para lá enquanto elas estão abertas. */
   const aceso = alvo.dataset.volta || 'navInicio';
   NA_BARRA.forEach((botao) => {
     if (botao === aceso) $(botao).setAttribute('aria-current', 'page');
@@ -970,11 +899,6 @@ function abrir(destino) {
   if (destino === 'telaMedicacao') carregarRemedios();
 }
 
-/* ---------- prévia enquanto a pessoa digita ----------
-   O número do topo deixa de ficar parado até salvar. O cálculo que
-   vale continua sendo o do servidor (src/dominio/regras/sono.js);
-   isto aqui é só o reflexo imediato do que está nos campos. */
-
 const HORA_VALIDA = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function duracaoPrevista(dormir, acordar) {
@@ -982,7 +906,7 @@ function duracaoPrevista(dormir, acordar) {
   const paraMinutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const inicio = paraMinutos(dormir);
   const fim = paraMinutos(acordar);
-  return fim > inicio ? fim - inicio : 1440 - inicio + fim;   // vira a meia-noite
+  return fim > inicio ? fim - inicio : 1440 - inicio + fim;
 }
 
 function preverSono() {
@@ -1012,8 +936,6 @@ $('atalhosAgua').addEventListener('click', (evento) => {
   preverAgua();
 });
 
-/* ---------- escala de humor ---------- */
-
 let humorEscolhido = 3;
 
 $('escalaHumor').addEventListener('click', (evento) => {
@@ -1025,8 +947,6 @@ $('escalaHumor').addEventListener('click', (evento) => {
     b.setAttribute('aria-pressed', String(b === botao));
   });
 });
-
-/* ---------- rede ---------- */
 
 function olharRede() {
   $('semRede').hidden = navigator.onLine;
@@ -1040,8 +960,6 @@ window.addEventListener('online', () => {
 
 olharRede();
 
-/* ---------- envio ---------- */
-
 async function enviar(rota, corpo, recadoId) {
   const recado = $(recadoId);
 
@@ -1051,9 +969,6 @@ async function enviar(rota, corpo, recadoId) {
     return false;
   }
 
-  /* A falha de rede vem separada do erro da API: o navegador joga um
-     TypeError cru ("Failed to fetch"), e a pessoa precisa entender que
-     o registro NÃO foi salvo, não ler o erro em inglês. */
   let resposta;
   try {
     resposta = await fetch('/api/' + rota, {
@@ -1126,16 +1041,12 @@ async function marcar(id, tomado) {
   atualizarInicio();
 }
 
-/* ---------- registro diário ---------- */
-
-/* O check só aparece quando o dia está realmente fechado. Em
-   medicação, ter registrado "1 de 2" não é o dia completo. */
 function marcarFeito(textoId, checkId, texto, completo = true) {
   $(textoId).textContent = texto === null ? '' : texto;
 
   const check = $(checkId);
   const mostrar = texto !== null && completo;
-  const surgindo = mostrar && check.hidden;    // estava escondido até agora
+  const surgindo = mostrar && check.hidden;
   check.hidden = !mostrar;
 
   if (surgindo) {
@@ -1195,10 +1106,6 @@ async function atualizarInicio() {
   carregarAtencao();
 }
 
-/* A onda da tela de água não é enfeite: o nível sobe com o quanto
-   já foi bebido, tomando 2,5 L como copo cheio. E sobe subindo — o
-   nível desliza até o novo valor em vez de pular, que é o que torna
-   a mudança legível quando a pessoa usa os atalhos. */
 const COPO_ML = 2500;
 const VAZIO = 54;
 const CHEIO = 12;
@@ -1241,7 +1148,7 @@ function encherCopo(ml) {
 
   function passo(agora) {
     const t = Math.min(1, (agora - comeco) / DURACAO);
-    const suave = 1 - Math.pow(1 - t, 3);     // desacelera no fim
+    const suave = 1 - Math.pow(1 - t, 3);
     nivelDoCopo = partida + (destino - partida) * suave;
     desenharCopo(nivelDoCopo);
     animacaoDoCopo = t < 1 ? requestAnimationFrame(passo) : null;
@@ -1249,8 +1156,6 @@ function encherCopo(ml) {
 
   animacaoDoCopo = requestAnimationFrame(passo);
 }
-
-/* ---------- vale olhar ---------- */
 
 async function carregarAtencao() {
   const caixa = $('caixaAtencao');
@@ -1266,8 +1171,6 @@ async function carregarAtencao() {
     caixa.hidden = true;
   }
 }
-
-/* ---------- sono: gráfico e tabela ---------- */
 
 async function carregarSono() {
   const registros = await fetch('/api/sono').then((r) => r.json()).catch(() => []);
@@ -1300,16 +1203,10 @@ async function carregarSono() {
   desenharMare(registros.slice(0, 14).reverse(), legenda);
 }
 
-/* A duração do sono ao longo dos dias, desenhada como maré.
-   A marca de 6 h é o limiar que o sistema usa para sinalizar
-   noites curtas — abaixo dela, a água fica mais funda. */
 function desenharMare(registros, legenda) {
   const L = 400, A = 110;
   const topo = 12, base = 86;
 
-  /* Escala adaptativa: com domínio fixo de 0 a 12 h, noites entre
-     5 e 9 horas viram uma linha quase reta e o padrão desaparece.
-     O domínio acompanha os dados, mas sempre acomoda as 6 h. */
   const valores = registros.map((r) => r.duracaoMin);
   const piso = Math.min(300, Math.min(...valores) - 45);
   const teto = Math.max(540, Math.max(...valores) + 45);
@@ -1353,8 +1250,6 @@ function desenharMare(registros, legenda) {
     diaMes(String(registros[registros.length - 1].dataReferencia).slice(0, 10));
 }
 
-/* ---------- medicação ---------- */
-
 async function carregarRemedios() {
   const alvo = $('listaRemedios');
 
@@ -1391,10 +1286,6 @@ async function carregarRemedios() {
   }).join('');
 }
 
-/* ---------- service worker ----------
-   Só registra em HTTPS ou localhost: o navegador recusa em http://
-   comum, e é por isso que a falha aqui é silenciosa — o app funciona
-   igual sem ele, só perde a instalação e o modo offline. */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((erro) => {
@@ -1402,8 +1293,6 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
-
-/* ---------- início ---------- */
 
 atualizarInicio();
 </script>

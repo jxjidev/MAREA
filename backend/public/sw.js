@@ -1,18 +1,3 @@
-/* Service worker do MAREA.
- *
- * Três regras, nessa ordem de importância:
- *
- * 1. Dado de saúde nunca sai do cache. Toda chamada a /api/ vai à rede.
- *    Um registro de medicação velho servido do cache faria a pessoa
- *    achar que tomou o remédio quando não tomou.
- * 2. Nada que não seja GET passa por aqui. POST de registro vai direto
- *    à rede; o navegador não guarda e o app mostra o erro se falhar.
- * 3. O HTML vem da rede primeiro. O deploy é automático a cada push,
- *    então servir o index.html do cache deixaria a pessoa numa versão
- *    antiga sem jeito de perceber. O cache do HTML só entra quando a
- *    rede falha — aí é a casca offline.
- */
-
 const VERSAO = 'marea-v1';
 
 const CASCA = [
@@ -45,18 +30,14 @@ self.addEventListener('activate', (evento) => {
 self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
 
-  // regra 2: só GET
   if (pedido.method !== 'GET') return;
 
   const url = new URL(pedido.url);
 
-  // fontes e qualquer outro domínio: deixa o navegador cuidar
   if (url.origin !== self.location.origin) return;
 
-  // regra 1: dado sempre da rede
   if (url.pathname.startsWith('/api/')) return;
 
-  // regra 3: HTML da rede, cache só como rede de segurança
   if (pedido.mode === 'navigate') {
     evento.respondWith(redePrimeiro(pedido));
     return;
