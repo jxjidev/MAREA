@@ -614,7 +614,37 @@ TAKAESU, Y. Circadian rhythm in bipolar disorder: a review of the literature. **
 
 TONON, A. C. et al. Sleep and circadian disruption in bipolar disorders: from psychopathology to digital phenotyping in clinical practice. **Psychiatry and Clinical Neurosciences**, v. 78, n. 11, p. 654-666, 2024. DOI: 10.1111/pcn.13729.
 
-> ⚠️ **PENDENTE: acrescentar documentação técnica** de React, Vite, Node.js, Express, PostgreSQL, Service Worker (MDN) e do modelo C4, conforme exige o item "documentação técnica" do modelo.
+### Documentação técnica
+
+As referências desta subseção correspondem às tecnologias efetivamente empregadas,
+listadas na §5.4. React e Vite não constam porque a interface foi construída sem
+framework, desvio registrado e justificado naquela mesma seção.
+
+BROWN, S. **The C4 model for visualising software architecture.** Disponível em: https://c4model.com/. Acesso em: 1 dez. 2026.
+
+EXPRESS. **Express 5.x API Reference.** Disponível em: https://expressjs.com/en/api. Acesso em: 1 dez. 2026.
+
+GITHUB. **GitHub Actions Documentation.** Disponível em: https://docs.github.com/en/actions. Acesso em: 1 dez. 2026.
+
+INTERNET SECURITY RESEARCH GROUP. **Let's Encrypt Documentation.** Disponível em: https://letsencrypt.org/docs/. Acesso em: 1 dez. 2026.
+
+MOZILLA. **Service Worker API.** MDN Web Docs. Disponível em: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API. Acesso em: 1 dez. 2026.
+
+MOZILLA. **Web app manifest.** MDN Web Docs. Disponível em: https://developer.mozilla.org/en-US/docs/Web/Manifest. Acesso em: 1 dez. 2026.
+
+NGINX. **nginx documentation.** Disponível em: https://nginx.org/en/docs/. Acesso em: 1 dez. 2026.
+
+NODE.JS. **Node.js API Documentation.** Disponível em: https://nodejs.org/docs/latest/api/. Acesso em: 1 dez. 2026.
+
+PDFKIT. **Getting Started with PDFKit.** Disponível em: https://pdfkit.org/docs/getting_started.html. Acesso em: 1 dez. 2026.
+
+POSTGRESQL GLOBAL DEVELOPMENT GROUP. **PostgreSQL Documentation.** Disponível em: https://www.postgresql.org/docs/. Acesso em: 1 dez. 2026.
+
+PRISMA. **Prisma ORM Documentation.** Disponível em: https://www.prisma.io/docs. Acesso em: 1 dez. 2026.
+
+SONARSOURCE. **SonarQube Cloud Documentation.** Disponível em: https://docs.sonarsource.com/sonarqube-cloud. Acesso em: 1 dez. 2026.
+
+VITEST. **Vitest Guide.** Disponível em: https://vitest.dev/guide/. Acesso em: 1 dez. 2026.
 
 ---
 
