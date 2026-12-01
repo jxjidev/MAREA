@@ -3,7 +3,7 @@ import { resumirMes } from './relatorio.js';
 
 const VAZIO = { sono: [], hidratacao: [], humor: [], medicacao: [] };
 
-describe('resumirMes — validação', () => {
+describe('resumirMes: validação', () => {
   it('rejeita mês fora do formato AAAA-MM', () => {
     expect(() => resumirMes(VAZIO, '2026-13')).toThrow();
     expect(() => resumirMes(VAZIO, '11/2026')).toThrow();
@@ -16,7 +16,7 @@ describe('resumirMes — validação', () => {
   });
 });
 
-describe('resumirMes — mês sem registro', () => {
+describe('resumirMes: mês sem registro', () => {
   const resumo = resumirMes(VAZIO, '2026-11');
 
   it('informa a quantidade de dias do mês', () => {
@@ -36,7 +36,7 @@ describe('resumirMes — mês sem registro', () => {
   });
 });
 
-describe('resumirMes — recorte do período', () => {
+describe('resumirMes: recorte do período', () => {
   const registros = {
     ...VAZIO,
     sono: [
@@ -60,7 +60,7 @@ describe('resumirMes — recorte do período', () => {
   });
 });
 
-describe('resumirMes — sono', () => {
+describe('resumirMes: sono', () => {
   const sono = [
     { dataReferencia: '2026-11-01', horaDormir: '23:00', horaAcordar: '07:00', duracaoMin: 480 },
     { dataReferencia: '2026-11-02', horaDormir: '01:00', horaAcordar: '06:00', duracaoMin: 300 },
@@ -88,7 +88,7 @@ describe('resumirMes — sono', () => {
   });
 });
 
-describe('resumirMes — hidratação', () => {
+describe('resumirMes: hidratação', () => {
   const hidratacao = [
     { dataReferencia: '2026-11-01', quantidadeMl: 2000 },
     { dataReferencia: '2026-11-02', quantidadeMl: 1000 },
@@ -103,7 +103,7 @@ describe('resumirMes — hidratação', () => {
   });
 });
 
-describe('resumirMes — humor', () => {
+describe('resumirMes: humor', () => {
   const humor = [
     { dataReferencia: '2026-11-01', nivel: 3 },
     { dataReferencia: '2026-11-02', nivel: 3 },
@@ -123,7 +123,7 @@ describe('resumirMes — humor', () => {
   });
 });
 
-describe('resumirMes — medicação', () => {
+describe('resumirMes: medicação', () => {
   const medicacao = [
     { dataReferencia: '2026-11-01', medicamentoId: 'a', tomado: true },
     { dataReferencia: '2026-11-01', medicamentoId: 'b', tomado: false },
@@ -139,7 +139,7 @@ describe('resumirMes — medicação', () => {
   });
 });
 
-describe('resumirMes — dias com registro', () => {
+describe('resumirMes: dias com registro', () => {
   it('conta cada dia uma vez, qualquer que seja a variável', () => {
     const registros = {
       sono: [{ dataReferencia: '2026-11-01', horaDormir: '23:00', horaAcordar: '07:00', duracaoMin: 480 }],

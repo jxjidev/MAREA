@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR05 } from './mr05.js';
 
-describe('MR05 — humor em extremo por dias consecutivos', () => {
+describe('MR05: humor em extremo por dias consecutivos', () => {
   const hoje = new Date('2026-08-12');
 
   it('não dispara quando o humor está no meio da escala', () => {

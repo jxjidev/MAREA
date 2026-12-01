@@ -1,9 +1,10 @@
-const VERSAO = 'marea-v1';
+const VERSAO = 'marea-v2';
 
 const CASCA = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/fonts/inter.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',

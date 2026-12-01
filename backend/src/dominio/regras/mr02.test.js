@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR02 } from './mr02.js';
 
-describe('MR02 — medicação não tomada em dias consecutivos', () => {
+describe('MR02: medicação não tomada em dias consecutivos', () => {
   const hoje = new Date('2026-08-12');
 
   it('não dispara quando tomou hoje', () => {

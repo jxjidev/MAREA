@@ -13,10 +13,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MAREA">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>  :root {
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: optional;
+    src: url('/fonts/inter.woff2') format('woff2-variations');
+  }
+
+  :root {
     --fundo: #F4F8FE;
     --superficie: #FFFFFF;
     --cartao: #E8F1FC;
@@ -202,6 +209,12 @@
     margin: 0;
   }
   .numerao small { font-size: 28px; font-weight: 600; }
+  .numerao.vazio {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: normal;
+    color: var(--tinta-2);
+  }
   .rotulo { font-size: 14px; color: var(--tinta-2); margin: 4px 0 0; }
 
   .linha {
@@ -656,7 +669,7 @@
   <div class="destaque">
     <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-lua"/></svg></div>
     <h1>Sono</h1>
-    <p class="numerao" id="sonoTotal">—</p>
+    <p class="numerao vazio" id="sonoTotal">Sem registro</p>
     <p class="rotulo">Horas dormidas</p>
   </div>
 
@@ -733,7 +746,7 @@
   <div class="destaque">
     <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-capsula"/></svg></div>
     <h1>Medicação</h1>
-    <p class="numerao" id="remedioTotal">—</p>
+    <p class="numerao vazio" id="remedioTotal">Sem registro</p>
     <p class="rotulo">Tomados hoje</p>
   </div>
 
@@ -956,7 +969,7 @@ function duracaoPrevista(dormir, acordar) {
 
 function preverSono() {
   const minutos = duracaoPrevista($('sonoDormir').value, $('sonoAcordar').value);
-  $('sonoTotal').textContent = minutos === null ? '—' : horasMinutos(minutos);
+  mostrarNumerao('sonoTotal', minutos === null ? null : horasMinutos(minutos));
 }
 
 ['sonoDormir', 'sonoAcordar'].forEach((id) => {
@@ -1023,7 +1036,7 @@ async function enviar(rota, corpo, recadoId) {
     });
   } catch (erro) {
     olharRede();
-    return falhar('Sem conexão. O registro não foi salvo — tente de novo quando a internet voltar.');
+    return falhar('Sem conexão. O registro não foi salvo. Tente de novo quando a internet voltar.');
   }
 
   try {
@@ -1086,6 +1099,13 @@ async function marcar(id, tomado) {
   atualizarInicio();
 }
 
+function mostrarNumerao(id, conteudo) {
+  const alvo = $(id);
+  const vazio = conteudo === null;
+  alvo.classList.toggle('vazio', vazio);
+  alvo.innerHTML = vazio ? 'Sem registro' : conteudo;
+}
+
 function marcarFeito(textoId, checkId, texto, completo = true) {
   $(textoId).textContent = texto === null ? '' : texto;
 
@@ -1121,7 +1141,7 @@ async function atualizarInicio() {
 
   const s = deHoje(sono);
   marcarFeito('fSono', 'cSono', s ? horasMinutos(s.duracaoMin) : null);
-  $('sonoTotal').textContent = s ? horasMinutos(s.duracaoMin) : '—';
+  mostrarNumerao('sonoTotal', s ? horasMinutos(s.duracaoMin) : null);
   if (s) {
     $('sonoDormir').value = s.horaDormir;
     $('sonoAcordar').value = s.horaAcordar;
@@ -1140,12 +1160,12 @@ async function atualizarInicio() {
   const doDia = medicacao.filter((r) => String(r.dataReferencia).startsWith(HOJE));
   if (doDia.length === 0) {
     marcarFeito('fRemedio', 'cRemedio', null);
-    $('remedioTotal').textContent = '—';
+    mostrarNumerao('remedioTotal', null);
   } else {
     const tomados = doDia.filter((r) => r.tomado).length;
     marcarFeito('fRemedio', 'cRemedio',
       tomados + ' de ' + doDia.length, tomados === doDia.length);
-    $('remedioTotal').innerHTML = tomados + '<small> de </small>' + doDia.length;
+    mostrarNumerao('remedioTotal', tomados + '<small> de </small>' + doDia.length);
   }
 
   carregarAtencao();
@@ -1302,7 +1322,7 @@ $('relatorioMes').value = HOJE.slice(0, 7);
 $('relatorioMes').addEventListener('change', carregarResumo);
 
 function emHoras(minutos) {
-  return minutos === null ? '—' : horasMinutos(minutos);
+  return minutos === null ? 'sem registro' : horasMinutos(minutos);
 }
 
 async function carregarResumo() {
@@ -1342,11 +1362,11 @@ async function carregarResumo() {
   }
 
   const litros = resumo.hidratacao.mediaMl === null
-    ? '—'
+    ? 'sem registro'
     : (resumo.hidratacao.mediaMl / 1000).toFixed(1).replace('.', ',') + ' L';
 
   const aderencia = resumo.medicacao.aderencia === null
-    ? '—'
+    ? 'sem registro'
     : Math.round(resumo.medicacao.aderencia * 100) + '%';
 
   const linhas = [
@@ -1354,7 +1374,7 @@ async function carregarResumo() {
     ['Noites registradas', String(resumo.sono.noites)],
     ['Sono médio', emHoras(resumo.sono.duracaoMediaMin)],
     ['Noites abaixo de 6 h', String(resumo.sono.noitesAbaixoDe6h)],
-    ['Horário médio de dormir', resumo.sono.horarioMedioDormir || '—'],
+    ['Horário médio de dormir', resumo.sono.horarioMedioDormir || 'sem registro'],
     ['Hidratação média', litros],
     ['Aderência à medicação', aderencia],
   ];

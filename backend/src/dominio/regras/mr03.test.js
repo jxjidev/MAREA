@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR03 } from './mr03.js';
 
-describe('MR03 — sono insuficiente em noites consecutivas', () => {
+describe('MR03: sono insuficiente em noites consecutivas', () => {
   const hoje = new Date('2026-08-12');
 
   it('não dispara quando dormiu bem hoje', () => {

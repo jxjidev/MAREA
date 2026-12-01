@@ -24,7 +24,7 @@ function mesPorExtenso(mes) {
 
 function horasMinutos(minutos) {
   if (minutos === null) {
-    return '—';
+    return 'sem registro';
   }
 
   return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')} min`;
@@ -32,7 +32,7 @@ function horasMinutos(minutos) {
 
 function porcentagem(fracao) {
   if (fracao === null) {
-    return '—';
+    return 'sem registro';
   }
 
   return `${Math.round(fracao * 100)}%`;
@@ -175,9 +175,9 @@ export function gerarPdf(resumo, noitesDoMes) {
   linhaDeDado(doc, 'Noites registradas', String(resumo.sono.noites));
   linhaDeDado(doc, 'Duração média do sono', horasMinutos(resumo.sono.duracaoMediaMin));
   linhaDeDado(doc, 'Noites abaixo de 6 horas', String(resumo.sono.noitesAbaixoDe6h));
-  linhaDeDado(doc, 'Horário médio de dormir', resumo.sono.horarioMedioDormir ?? '—');
+  linhaDeDado(doc, 'Horário médio de dormir', resumo.sono.horarioMedioDormir ?? 'sem registro');
   linhaDeDado(doc, 'Hidratação média por dia registrado',
-    resumo.hidratacao.mediaMl === null ? '—' : `${resumo.hidratacao.mediaMl} ml`);
+    resumo.hidratacao.mediaMl === null ? 'sem registro' : `${resumo.hidratacao.mediaMl} ml`);
   linhaDeDado(doc, 'Doses registradas', String(resumo.medicacao.dosesRegistradas));
   linhaDeDado(doc, 'Aderência à medicação', porcentagem(resumo.medicacao.aderencia));
 

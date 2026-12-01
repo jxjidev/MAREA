@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR04 } from './mr04.js';
 
-describe('MR04 — irregularidade do horário de dormir', () => {
+describe('MR04: irregularidade do horário de dormir', () => {
   const hoje = new Date('2026-08-12');
 
   it('não dispara quando os horários são regulares', () => {

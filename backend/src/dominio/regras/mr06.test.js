@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR06 } from './mr06.js';
 
-describe('MR06 — alternância entre polos do humor', () => {
+describe('MR06: alternância entre polos do humor', () => {
   const hoje = new Date('2026-08-12');
 
   it('não dispara quando o humor permanece no mesmo polo', () => {

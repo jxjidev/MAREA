@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { avaliarMR01 } from './mr01.js';
 
-describe('MR01 — ausência de registros', () => {
+describe('MR01: ausência de registros', () => {
 
   it('não dispara quando há registro hoje', () => {
     const hoje = new Date('2026-08-12');
