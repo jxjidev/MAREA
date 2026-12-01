@@ -258,8 +258,11 @@ Os três fluxos de negócio completos exigidos pela linha Web Apps são: **regis
 | MR03 | Sono abaixo de X horas por N noites consecutivas | Sinalização de privação de sono | 6 h / 3 noites |
 | MR04 | Variação do horário de dormir superior a X horas na semana | Alerta de irregularidade do ritmo | 2 h |
 | MR05 | Humor em extremo da escala por N dias consecutivos | Sugestão de buscar apoio profissional | 3 dias |
+| MR06 | Alternância entre extremos opostos da escala de humor N vezes na semana | Sinalização de ciclagem | 2 alternâncias / 7 dias |
 
 O motor é implementado como sistema baseado em regras, com avaliação determinística sobre os registros do usuário. A escolha por regras explícitas, em vez de modelo de aprendizado de máquina, decorre de três fatores: previsibilidade do comportamento em um domínio de saúde mental; testabilidade unitária, que contribui diretamente para a meta de cobertura; e execução local, sem envio de dados sensíveis a serviços de terceiros.
+
+A MR06 foi identificada durante a implementação do fluxo de notificação. Enquanto a MR05 observa permanência em um polo, a MR06 observa a troca entre polos opostos dentro da janela semanal — padrão que a MR05 não captura, por definição, já que exige dias consecutivos no mesmo extremo. As duas regras são complementares e operam sobre o mesmo conjunto de registros de humor.
 
 ### 2.6 Fora do Escopo
 
@@ -267,7 +270,7 @@ O sistema **não** contemplará:
 
 - Diagnóstico, previsão clínica ou qualquer forma de recomendação terapêutica.
 - Substituição de acompanhamento profissional.
-- Área de acesso para profissionais de saúde ("consultório online") com armazenamento de prontuários — registrado como evolução futura (§9).
+- Área de acesso para profissionais de saúde ("consultório online") com armazenamento de prontuários — registrado como evolução futura (§10).
 - Vínculo entre contas de paciente e profissional.
 - Envio automático de relatórios a terceiros.
 - Coleta automática de dados por sensores do dispositivo.
@@ -382,10 +385,11 @@ Os três níveis são apresentados a seguir, acompanhados da descrição textual
 
 | Container | Tecnologia | Responsabilidade |
 |---|---|---|
-| Aplicação Web (PWA) | React + Vite | Interface mobile-first, Service Worker, cache e armazenamento local |
-| API | Node.js + Express | Regras de negócio, autenticação, persistência, motor de regras |
-| Banco de dados | PostgreSQL | Persistência dos registros e das configurações |
-| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos |
+| Aplicação Web (PWA) | JavaScript (ES Modules), sem framework | Interface mobile-first, Service Worker, manifest e tema |
+| API | Node.js + Express | Regras de negócio, persistência, motor de regras |
+| Banco de dados | PostgreSQL + Prisma ORM | Persistência dos registros e das configurações |
+| Proxy reverso | Nginx | Terminação TLS e encaminhamento para a API |
+| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos (não implementado — §9) |
 
 Comunicação entre a PWA e a API por JSON sobre HTTPS.
 
@@ -395,7 +399,7 @@ Comunicação entre a PWA e a API por JSON sobre HTTPS.
 
 - **Controladores** — recepção das requisições HTTP e validação de entrada.
 - **Serviços de domínio** — regras de negócio de registro, histórico e relatório.
-- **Motor de regras** — avaliação dos gatilhos MR01–MR05.
+- **Motor de regras** — avaliação dos gatilhos MR01–MR06.
 - **Repositórios** — acesso a dados, isolando o ORM do domínio.
 - **Módulo de autenticação** — emissão e verificação de tokens.
 - **Camada de observabilidade** — exposição de métricas e logs estruturados.
@@ -433,15 +437,15 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 
 | Tecnologia | Justificativa |
 |---|---|
-| **React + Vite** | Ecossistema maduro para SPA, com suporte consolidado a PWA via plugin de Service Worker e build otimizado. |
+| **JavaScript (ES Modules), sem framework** | A interface é composta por quatro formulários e um gráfico. Um framework com etapa de build acrescentaria ferramental e peso de pacote sem contrapartida funcional nesse escopo, enquanto a ausência de build favorece as metas de carga e de auditoria PWA (RNF02, RNF08). |
 | **Node.js + Express** | Mesma linguagem no frontend e no backend, reduzindo custo de contexto em projeto individual; adequado a carga predominantemente de I/O. |
-| **PostgreSQL** | Banco relacional em servidor, com suporte transacional e a tipos de data e hora adequados às séries temporais dos registros. |
-| **Service Worker + IndexedDB** | Viabilizam o registro offline e a sincronização posterior (RF13, RF14). |
-| **Jest / Vitest** | Execução dos testes unitários e apuração da cobertura exigida (RNF04). |
-| **GitHub Actions** | Pipeline de CI/CD integrado ao repositório do projeto. |
+| **PostgreSQL + Prisma ORM** | Banco relacional em servidor, com suporte transacional e a tipos de data e hora adequados às séries temporais. O ORM isola o domínio do acesso a dados, conforme §5.1. |
+| **Service Worker** | Viabiliza a instalação no dispositivo e o funcionamento da casca da aplicação sem conexão (RF15). A política de cache está detalhada em [DECISOES-TECNICAS.md](DECISOES-TECNICAS.md). |
+| **Vitest + supertest** | Execução dos testes unitários e de integração HTTP, e apuração da cobertura exigida (RNF04). |
+| **GitHub Actions** | Pipeline de CI/CD integrado ao repositório, com banco PostgreSQL em container de serviço para os testes de integração. |
 | **SonarCloud** | Análise estática e de segurança do código (RNF10). |
-| **Prometheus + Grafana** | Observabilidade e monitoramento em produção (RNF11). |
-| **VPS em nuvem** | Hospedagem em ambiente produtivo público e estável (RNF07). |
+| **Amazon EC2 + Nginx + systemd** | Ambiente produtivo público e estável, independente de máquina pessoal (RNF07). |
+| **Let's Encrypt** | Certificado TLS com renovação automática (RNF06). |
 
 **Decisões e alternativas consideradas**
 
@@ -452,6 +456,10 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 | Deploy por pipeline | Deploy manual por SSH ou FTP | Deploy manual é vedado pelos critérios da linha. |
 | PWA | Aplicativo nativo (Flutter) | Elimina a dependência de lojas e o custo de manutenção de duas bases de código. |
 | Motor de regras determinístico | Modelo de aprendizado de máquina ou LLM | Previsibilidade em domínio de saúde, testabilidade e não exposição de dados sensíveis a terceiros. |
+| JavaScript sem framework | React + Vite | Desvio em relação ao previsto nesta RFC. O escopo da interface não justificou a introdução de etapa de build e de dependências de framework. Registrado como desvio consciente, não como omissão. |
+| Publicação por consulta do servidor ao repositório | Publicação por conexão SSH a partir do pipeline | O provedor restringe a porta de administração a endereços conhecidos, incompatível com os endereços variáveis dos executores do pipeline. O servidor passou a consultar o repositório periodicamente, mantendo a publicação automática sem expor acesso administrativo. |
+| Certificado emitido para nome `nip.io` | Domínio próprio registrado | A autoridade certificadora não emite certificado para endereço IP. O serviço `nip.io` resolve qualquer `<ip>.nip.io` para o endereço correspondente, viabilizando HTTPS sem registro de domínio. Adequado à demonstração acadêmica; um produto em operação usaria domínio próprio. |
+| Dados de registro sempre buscados na rede | Resposta da API servida do cache quando offline | Desvio em relação ao RF13, justificado em §9.3. |
 
 ### 5.5 Princípios de Software Maduro
 
@@ -534,7 +542,101 @@ TONON, A. C. et al. Sleep and circadian disruption in bipolar disorders: from ps
 
 ---
 
-## 9. Apêndices
+## 9. Status da Implementação
+
+Esta seção registra o estado da implementação na data da entrega, confrontado com
+os requisitos declarados nas seções 2.3 e 2.4. Requisitos não implementados estão
+identificados como tal; nenhum foi retirado do escopo da RFC.
+
+### 9.1 Requisitos funcionais
+
+| ID | Situação | Observação |
+|---|---|---|
+| RF01 | Implementado | Inclui cálculo de duração com travessia da meia-noite |
+| RF02 | Implementado | |
+| RF03 | Implementado | |
+| RF04 | Implementado | Escala ordinal de cinco pontos (RN04) |
+| RF05 | Parcial | Novo registro na mesma data substitui o anterior, atendendo à edição. A remoção de registro e a exclusão de medicamento não foram implementadas |
+| RF06 | Parcial | Histórico e gráfico implementados apenas para sono; sem filtro por período |
+| RF07 | Não implementado | |
+| RF08 | Parcial | O motor avalia as seis regras e devolve as sinalizações à interface. A persistência em `notificacao` e a notificação fora da aplicação não foram implementadas |
+| RF09 | Não implementado | Os limiares existem como parâmetros do motor (`LIMIARES_PADRAO`), prontos para receber configuração por usuário; a tabela `configuracao_regra` está criada e não é utilizada |
+| RF10 | Não implementado | |
+| RF11 | Não implementado | Tabela `relatorio_mensal` criada e não utilizada |
+| RF12 | Não implementado | |
+| RF13 | Não implementado | Ver §9.3 |
+| RF14 | Não implementado | Decorrente do RF13 |
+| RF15 | Implementado | Manifest, ícones e Service Worker; instalável em Android e iOS |
+| RF16 | Não implementado | |
+
+### 9.2 Fluxos de negócio da linha Web Apps
+
+| Fluxo | Casos de uso | Situação |
+|---|---|---|
+| Registro diário | UC01–UC04 | Completo |
+| Notificação inteligente | UC06–UC07 | UC06 implementado; UC07 (configuração de limiares e lembretes) não implementado |
+| Relatório mensal | UC05, UC08 | Não implementado |
+
+### 9.3 Desvio em relação ao RF13 e ao RNF03
+
+O RF13 prevê o registro das quatro variáveis sem conexão, com sincronização
+posterior (RF14, FA01–FA03). A implementação adotou comportamento distinto: o
+Service Worker serve a casca da aplicação sem conexão, mas **não** armazena
+respostas da API nem enfileira escritas. Sem conexão, a operação falha e a
+interface informa explicitamente que o registro não foi salvo.
+
+A decisão é deliberada e decorre do domínio. Servir do cache o último estado
+conhecido dos registros de medicação implicaria exibir, como atual, a informação
+de que uma dose foi tomada quando o registro mais recente pode não ter sido
+sincronizado. Em uma aplicação de hábitos esse erro é um incômodo; em
+automonitoramento de transtorno bipolar, pode induzir a dose dupla ou a dose
+omitida.
+
+A sincronização prevista no RF14 permanece como caminho correto, condicionada à
+implementação de fila de escrita com resolução de conflitos (FA03) e à
+distinção, na interface, entre registro confirmado e registro pendente. Até que
+isso exista, a falha explícita é preferível ao dado possivelmente desatualizado.
+
+### 9.4 Indicadores
+
+| KPI | Meta | Aferido |
+|---|---|---|
+| K1 — Cobertura de testes, backend | ≥ 75% | 97,87% de linhas; 100% de ramos e funções |
+| K2 — Cobertura de testes, frontend | ≥ 25% | Não aferido; não há testes de frontend |
+| K3 — Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
+| K4 — Tempo para concluir um registro | < 30 s | Não aferido |
+| K5 — Interações por registro | ≤ 3 | Atendido no fluxo implementado |
+| K6 — Registro offline | 100% | Não atendido; ver §9.3 |
+| K7 — Lighthouse PWA | ≥ 90 | Não aferido |
+| K8 — Issues críticas na análise estática | 0 | Atendido |
+| K9 — Disponibilidade | ≥ 99% | Não aferido; monitoramento não implementado |
+| K10 — SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
+
+### 9.5 Requisitos não funcionais pendentes
+
+| ID | Situação |
+|---|---|
+| RNF02 | Auditoria Lighthouse não executada |
+| RNF03 | Consulta offline limitada à casca da aplicação; ver §9.3 |
+| RNF04 | Atendido no backend; frontend sem testes |
+| RNF05 | Autenticação não implementada; a aplicação opera com usuário único de demonstração |
+| RNF11 | Observabilidade não implementada |
+
+### 9.6 Próximas etapas, por ordem de dependência
+
+1. Autenticação e contas de usuário (RNF05, RF16) — precede qualquer funcionalidade
+   que dependa de titularidade dos dados.
+2. Relatório mensal em PDF (RF11, RF12) — completa o terceiro fluxo de negócio.
+3. Configuração de limiares e lembretes (RF09, RF10) — completa o segundo fluxo;
+   a estrutura de dados já existe.
+4. Histórico comparativo das quatro variáveis com filtro de período (RF06, RF07).
+5. Fila de escrita offline com resolução de conflitos (RF13, RF14) — ver §9.3.
+6. Testes de frontend até a meta de 25% (K2, RNF04).
+7. Observabilidade e monitoramento de disponibilidade (RNF11, K3, K9).
+
+---
+
+## 10. Apêndices
 
 ### Apêndice A — Evolução futura
 
@@ -545,9 +647,9 @@ TONON, A. C. et al. Sleep and circadian disruption in bipolar disorders: from ps
 ### Apêndice B — Repositório e artefatos
 
 - Repositório: https://github.com/jxjidev/MAREA
-- Aplicação em produção: `[A DEFINIR]`
-- Wiki de documentação técnica: `[A DEFINIR]`
-- Protótipo navegável: `[A DEFINIR]`
+- Aplicação em produção: https://18.229.105.19.nip.io
+- Documentação técnica: [DECISOES-TECNICAS.md](DECISOES-TECNICAS.md), [INFRAESTRUTURA.md](INFRAESTRUTURA.md), [DIAGRAMAS.md](DIAGRAMAS.md)
+- Protótipo navegável: a própria aplicação em produção
 
 ### Apêndice C — Instrumentos de pesquisa
 
