@@ -6,6 +6,13 @@
 <meta name="theme-color" content="#F4F8FE" id="corDaBarra">
 <meta name="description" content="Registro diário de sono, humor, hidratação e medicação.">
 <title>MAREA</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MAREA">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -229,6 +236,15 @@
   .linha .check svg { width: 21px; height: 21px; }
 
   /* ---------- vale olhar ---------- */
+
+  .sem-rede {
+    background: var(--aviso-fundo);
+    border-radius: 14px;
+    padding: 14px 17px;
+    margin: 0 0 18px;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
 
   .atencao { background: var(--aviso-fundo); border-radius: 14px; padding: 15px 17px; margin-bottom: 22px; }
   .atencao h2 { font-size: 14px; font-weight: 600; color: var(--aviso); margin: 0 0 7px; }
@@ -493,6 +509,11 @@
     <h1 class="marca">MAREA</h1>
     <p class="subtitulo">Registro diário</p>
   </header>
+
+  <p class="sem-rede" id="semRede" hidden>
+    Sem conexão. Você consegue abrir o app, mas não dá para salvar
+    nem carregar registros agora.
+  </p>
 
   <section class="atencao" id="caixaAtencao" hidden>
     <h2>Vale olhar</h2>
@@ -872,27 +893,57 @@ $('escalaHumor').addEventListener('click', (evento) => {
   });
 });
 
+/* ---------- rede ---------- */
+
+function olharRede() {
+  $('semRede').hidden = navigator.onLine;
+}
+
+window.addEventListener('offline', olharRede);
+window.addEventListener('online', () => {
+  olharRede();
+  atualizarInicio();
+});
+
+olharRede();
+
 /* ---------- envio ---------- */
 
 async function enviar(rota, corpo, recadoId) {
   const recado = $(recadoId);
+
+  function falhar(mensagem) {
+    recado.className = 'recado falha';
+    recado.textContent = mensagem;
+    return false;
+  }
+
+  /* A falha de rede vem separada do erro da API: o navegador joga um
+     TypeError cru ("Failed to fetch"), e a pessoa precisa entender que
+     o registro NÃO foi salvo, não ler o erro em inglês. */
+  let resposta;
   try {
-    const resposta = await fetch('/api/' + rota, {
+    resposta = await fetch('/api/' + rota, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corpo),
     });
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível salvar.');
-    recado.className = 'recado ok';
-    recado.textContent = 'Salvo.';
-    atualizarInicio();
-    return true;
   } catch (erro) {
-    recado.className = 'recado falha';
-    recado.textContent = erro.message;
-    return false;
+    olharRede();
+    return falhar('Sem conexão. O registro não foi salvo — tente de novo quando a internet voltar.');
   }
+
+  try {
+    const dados = await resposta.json();
+    if (!resposta.ok) return falhar(dados.erro || 'Não foi possível salvar.');
+  } catch (erro) {
+    if (!resposta.ok) return falhar('Não foi possível salvar.');
+  }
+
+  recado.className = 'recado ok';
+  recado.textContent = 'Salvo.';
+  atualizarInicio();
+  return true;
 }
 
 async function salvarSono() {
@@ -1157,6 +1208,18 @@ async function carregarRemedios() {
           '" onclick="marcar(\'' + m.id + '\', false)">Não tomei</button>' +
       '</div>';
   }).join('');
+}
+
+/* ---------- service worker ----------
+   Só registra em HTTPS ou localhost: o navegador recusa em http://
+   comum, e é por isso que a falha aqui é silenciosa — o app funciona
+   igual sem ele, só perde a instalação e o modo offline. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((erro) => {
+      console.info('Service worker não registrado:', erro.message);
+    });
+  });
 }
 
 /* ---------- início ---------- */
