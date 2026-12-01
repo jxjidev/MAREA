@@ -909,7 +909,20 @@
   </ul>
 </nav>
 
-<script>'use strict';
+<script type="module">
+import {
+  HUMOR_TEXTO,
+  alturaDaMare,
+  diaLocal,
+  diaMes,
+  duracaoPrevista,
+  emLitros,
+  escalaDoSono,
+  horasMinutos,
+  limiarNoIntervalo,
+  nivelDaAgua,
+  ondaNoNivel,
+} from './app/calculos.js';
 
 const TEMA_SALVO = 'marea:tema';
 
@@ -950,23 +963,9 @@ window.matchMedia('(prefers-color-scheme: dark)')
     if (lerTema() === 'sistema') aplicarTema('sistema');
   });
 
-function diaLocal(d = new Date()) {
-  const ajustada = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return ajustada.toISOString().slice(0, 10);
-}
-
 const HOJE = diaLocal();
 
-const HUMOR_TEXTO = {
-  1: 'Muito triste', 2: 'Triste', 3: 'Neutro', 4: 'Feliz', 5: 'Muito feliz'
-};
-
 const $ = (id) => document.getElementById(id);
-
-const diaMes = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
-
-const horasMinutos = (min) =>
-  Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'm';
 
 ['sonoData', 'humorData', 'aguaData'].forEach((id) => { $(id).value = HOJE; });
 
@@ -1005,16 +1004,6 @@ function abrir(destino) {
   if (destino === 'telaPerfil') carregarRegras();
 }
 
-const HORA_VALIDA = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-function duracaoPrevista(dormir, acordar) {
-  if (!HORA_VALIDA.test(dormir) || !HORA_VALIDA.test(acordar)) return null;
-  const paraMinutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
-  const inicio = paraMinutos(dormir);
-  const fim = paraMinutos(acordar);
-  return fim > inicio ? fim - inicio : 1440 - inicio + fim;
-}
-
 function preverSono() {
   const minutos = duracaoPrevista($('sonoDormir').value, $('sonoAcordar').value);
   mostrarNumerao('sonoTotal', minutos === null ? null : horasMinutos(minutos));
@@ -1027,7 +1016,7 @@ function preverSono() {
 function preverAgua() {
   const ml = Math.max(0, Number($('aguaMl').value) || 0);
   $('aguaTotal').innerHTML =
-    (ml / 1000).toFixed(1).replace('.', ',') + '<small> L</small>';
+    emLitros(ml).replace(' L', '<small> L</small>');
   encherCopo(ml);
 }
 
@@ -1219,20 +1208,8 @@ async function atualizarInicio() {
   carregarAtencao();
 }
 
-const COPO_ML = 2500;
-const VAZIO = 54;
-const CHEIO = 12;
-
-let nivelDoCopo = VAZIO;
+let nivelDoCopo = nivelDaAgua(0);
 let animacaoDoCopo = null;
-
-function ondaNoNivel(nivel) {
-  return 'M0,' + nivel.toFixed(1) +
-    ' C66,' + (nivel - 9).toFixed(1) + ' 133,' + (nivel - 9).toFixed(1) +
-    ' 200,' + nivel.toFixed(1) +
-    ' C266,' + (nivel + 9).toFixed(1) + ' 333,' + (nivel + 9).toFixed(1) +
-    ' 400,' + nivel.toFixed(1);
-}
 
 function desenharCopo(nivel) {
   const onda = ondaNoNivel(nivel);
@@ -1241,8 +1218,7 @@ function desenharCopo(nivel) {
 }
 
 function encherCopo(ml) {
-  const fracao = Math.max(0, Math.min(1, ml / COPO_ML));
-  const destino = VAZIO - fracao * (VAZIO - CHEIO);
+  const destino = nivelDaAgua(ml);
 
   if (animacaoDoCopo) cancelAnimationFrame(animacaoDoCopo);
 
@@ -1321,11 +1297,8 @@ function desenharMare(registros, legenda) {
   const topo = 12, base = 86;
 
   const valores = registros.map((r) => r.duracaoMin);
-  const piso = Math.min(300, Math.min(...valores) - 45);
-  const teto = Math.max(540, Math.max(...valores) + 45);
-
-  const alturaDe = (min) =>
-    base - (Math.max(piso, Math.min(teto, min)) - piso) / (teto - piso) * (base - topo);
+  const escala = escalaDoSono(valores);
+  const alturaDe = (min) => alturaDaMare(min, escala, topo, base);
 
   const pontos = registros.map((r, i) => ({
     x: registros.length === 1 ? L / 2 : i * L / (registros.length - 1),
@@ -1411,7 +1384,7 @@ async function carregarResumo() {
 
   const litros = resumo.hidratacao.mediaMl === null
     ? 'sem registro'
-    : (resumo.hidratacao.mediaMl / 1000).toFixed(1).replace('.', ',') + ' L';
+    : emLitros(resumo.hidratacao.mediaMl);
 
   const aderencia = resumo.medicacao.aderencia === null
     ? 'sem registro'
@@ -1527,7 +1500,7 @@ $('listaRegras').addEventListener('change', (evento) => {
   const regra = regrasCarregadas.find((r) => r.codigo === campo.dataset.codigo);
   const valor = Number(campo.value);
 
-  if (!Number.isInteger(valor) || valor < 1 || valor > 365) {
+  if (!limiarNoIntervalo(valor)) {
     campo.value = regra.limiar[campo.dataset.chave];
     avisarRegras('Use um número inteiro entre 1 e 365.', false);
     return;
@@ -1611,6 +1584,16 @@ if ('serviceWorker' in navigator) {
 }
 
 atualizarInicio();
+
+Object.assign(window, {
+  abrir,
+  salvarSono,
+  salvarHumor,
+  salvarAgua,
+  salvarMedicamento,
+  marcar,
+  baixarRelatorio,
+});
 </script>
 
 </body>

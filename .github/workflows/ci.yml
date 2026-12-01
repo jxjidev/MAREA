@@ -52,9 +52,13 @@ jobs:
         working-directory: backend
         run: npx prisma migrate deploy
 
-      - name: Testes e cobertura
+      - name: Testes e cobertura do backend
         working-directory: backend
         run: npm run test:coverage
+
+      - name: Testes e cobertura do frontend
+        working-directory: backend
+        run: npm run test:frontend:coverage
 
   sonarcloud:
     name: Análise estática — SonarCloud

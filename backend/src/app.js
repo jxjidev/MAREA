@@ -28,6 +28,14 @@ export function criarApp() {
   const app = express();
 
   app.use(express.json());
+
+  app.use((req, res, next) => {
+    if (req.path.endsWith('.test.js')) {
+      return res.status(404).end();
+    }
+    return next();
+  });
+
   app.use(express.static('public'));
 
   app.get('/api/saude', (req, res) => {
