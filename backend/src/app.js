@@ -24,6 +24,14 @@ import {
   mesclarConfiguracoes,
 } from './dominio/configuracao.js';
 
+export function tratadorDeErro(erro, req, res, next) {
+  if (res.headersSent) {
+    return next(erro);
+  }
+
+  return res.status(500).json({ erro: 'Erro interno no servidor.' });
+}
+
 export function criarApp() {
   const app = express();
 
@@ -216,6 +224,8 @@ export function criarApp() {
     documento.pipe(res);
     return undefined;
   });
+
+  app.use(tratadorDeErro);
 
   return app;
 }

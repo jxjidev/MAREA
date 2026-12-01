@@ -1,4 +1,17 @@
 import PDFDocument from 'pdfkit';
+import {
+  HUMOR_TEXTO,
+  MINUTOS_DE_SONO_CURTO,
+  SEM_REGISTRO,
+  alturaNoGrafico,
+  escalaDoGrafico,
+  horasMinutos,
+  mesPorExtenso,
+  mililitros,
+  pluralDeDias,
+  porcentagem,
+  posicaoNoEixo,
+} from './formato.js';
 
 const TINTA = '#16243D';
 const TINTA_2 = '#5C738F';
@@ -8,35 +21,7 @@ const AREIA = '#9C6219';
 
 const MARGEM = 56;
 const LARGURA_UTIL = 595.28 - MARGEM * 2;
-const MINUTOS_DE_SONO_CURTO = 6 * 60;
-
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-               'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
-const HUMOR_TEXTO = {
-  1: 'Muito triste', 2: 'Triste', 3: 'Neutro', 4: 'Feliz', 5: 'Muito feliz',
-};
-
-function mesPorExtenso(mes) {
-  const [ano, numero] = mes.split('-');
-  return `${MESES[Number(numero) - 1]} de ${ano}`;
-}
-
-function horasMinutos(minutos) {
-  if (minutos === null) {
-    return 'sem registro';
-  }
-
-  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')} min`;
-}
-
-function porcentagem(fracao) {
-  if (fracao === null) {
-    return 'sem registro';
-  }
-
-  return `${Math.round(fracao * 100)}%`;
-}
+const ALTURA_DO_GRAFICO = 110;
 
 function titulo(doc, texto) {
   doc.moveDown(1.1);
@@ -62,19 +47,16 @@ function cabecalho(doc, resumo) {
     .lineWidth(1).strokeColor(AZUL_CLARO).stroke();
 }
 
-/* A linha do sono ao longo do mês, com a marca de seis horas que o
-   motor de regras usa para sinalizar noites curtas. */
 function graficoDeSono(doc, noites) {
-  const ALTURA = 110;
   const topo = doc.y + 6;
-  const base = topo + ALTURA;
+  const base = topo + ALTURA_DO_GRAFICO;
 
-  doc.roundedRect(MARGEM, topo, LARGURA_UTIL, ALTURA, 6)
+  doc.roundedRect(MARGEM, topo, LARGURA_UTIL, ALTURA_DO_GRAFICO, 6)
     .fillColor(AZUL_CLARO).fill();
 
   if (noites.length === 0) {
     doc.fillColor(TINTA_2).fontSize(10).font('Helvetica')
-      .text('Sem registros de sono neste mês.', MARGEM, topo + ALTURA / 2 - 6, {
+      .text('Sem registros de sono neste mês.', MARGEM, topo + ALTURA_DO_GRAFICO / 2 - 6, {
         width: LARGURA_UTIL, align: 'center',
       });
     doc.y = base + 10;
@@ -82,16 +64,12 @@ function graficoDeSono(doc, noites) {
   }
 
   const duracoes = noites.map((n) => n.duracaoMin);
-  const piso = Math.min(240, Math.min(...duracoes) - 30);
-  const teto = Math.max(600, Math.max(...duracoes) + 30);
+  const escala = escalaDoGrafico(duracoes);
 
   const alturaDe = (minutos) =>
-    base - 12 - ((minutos - piso) / (teto - piso)) * (ALTURA - 24);
+    alturaNoGrafico(minutos, escala, base, ALTURA_DO_GRAFICO);
 
-  const xDe = (i) =>
-    noites.length === 1
-      ? MARGEM + LARGURA_UTIL / 2
-      : MARGEM + 10 + (i * (LARGURA_UTIL - 20)) / (noites.length - 1);
+  const xDe = (i) => posicaoNoEixo(i, noites.length, MARGEM, LARGURA_UTIL);
 
   const ySeisHoras = alturaDe(MINUTOS_DE_SONO_CURTO);
   doc.moveTo(MARGEM + 10, ySeisHoras).lineTo(MARGEM + LARGURA_UTIL - 10, ySeisHoras)
@@ -113,8 +91,6 @@ function graficoDeSono(doc, noites) {
   doc.y = base + 18;
 }
 
-/* A distribuição do humor como barras horizontais: cada nível ocupa
-   a fração do mês em que foi registrado. */
 function graficoDeHumor(doc, humor) {
   if (humor.dias === 0) {
     doc.fillColor(TINTA_2).fontSize(10).font('Helvetica')
@@ -143,8 +119,9 @@ function graficoDeHumor(doc, humor) {
     }
 
     doc.fillColor(TINTA_2).fontSize(9).font('Helvetica')
-      .text(`${dias} ${dias === 1 ? 'dia' : 'dias'}`,
-        MARGEM + LARGURA_ROTULO + LARGURA_BARRA + 8, y + 2, { width: 40 });
+      .text(pluralDeDias(dias), MARGEM + LARGURA_ROTULO + LARGURA_BARRA + 8, y + 2, {
+        width: 40,
+      });
 
     doc.y = y + 19;
   }
@@ -175,9 +152,8 @@ export function gerarPdf(resumo, noitesDoMes) {
   linhaDeDado(doc, 'Noites registradas', String(resumo.sono.noites));
   linhaDeDado(doc, 'Duração média do sono', horasMinutos(resumo.sono.duracaoMediaMin));
   linhaDeDado(doc, 'Noites abaixo de 6 horas', String(resumo.sono.noitesAbaixoDe6h));
-  linhaDeDado(doc, 'Horário médio de dormir', resumo.sono.horarioMedioDormir ?? 'sem registro');
-  linhaDeDado(doc, 'Hidratação média por dia registrado',
-    resumo.hidratacao.mediaMl === null ? 'sem registro' : `${resumo.hidratacao.mediaMl} ml`);
+  linhaDeDado(doc, 'Horário médio de dormir', resumo.sono.horarioMedioDormir ?? SEM_REGISTRO);
+  linhaDeDado(doc, 'Hidratação média por dia registrado', mililitros(resumo.hidratacao.mediaMl));
   linhaDeDado(doc, 'Doses registradas', String(resumo.medicacao.dosesRegistradas));
   linhaDeDado(doc, 'Aderência à medicação', porcentagem(resumo.medicacao.aderencia));
 

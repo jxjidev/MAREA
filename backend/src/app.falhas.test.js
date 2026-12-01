@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+
+const BANCO_FORA = 'Can\'t reach database server at 127.0.0.1:5432';
+
+vi.mock('./dados/registros.js', () => {
+  const falha = () => Promise.reject(new Error(BANCO_FORA));
+
+  return {
+    USUARIO_DEMO: 'usuario-demo',
+    registrarSono: falha,
+    listarSono: falha,
+    registrarHidratacao: falha,
+    listarHidratacao: falha,
+    registrarHumor: falha,
+    listarHumor: falha,
+    cadastrarMedicamento: falha,
+    listarMedicamentos: falha,
+    registrarMedicacao: falha,
+    listarMedicacao: falha,
+    carregarRegistrosParaRegras: falha,
+    carregarMes: falha,
+    carregarConfiguracoes: falha,
+    salvarConfiguracao: falha,
+  };
+});
+
+const { criarApp, tratadorDeErro } = await import('./app.js');
+
+const app = criarApp();
+
+describe('a API com o banco de dados indisponível', () => {
+  it('o endpoint de saúde continua respondendo', async () => {
+    const resposta = await request(app).get('/api/saude');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.status).toBe('ok');
+  });
+
+  const escritas = [
+    ['/api/sono', { dataReferencia: '2026-11-20', horaDormir: '23:00', horaAcordar: '07:00' }],
+    ['/api/hidratacao', { dataReferencia: '2026-11-20', quantidadeMl: 500 }],
+    ['/api/humor', { dataReferencia: '2026-11-20', nivel: 3 }],
+    ['/api/medicamentos', { nome: 'Carbamazepina', dose: '200 mg' }],
+    ['/api/medicacao', { dataReferencia: '2026-11-20', medicamentoId: 'qualquer', tomado: true }],
+  ];
+
+  for (const [rota, corpo] of escritas) {
+    it(`POST ${rota} responde 400 com mensagem em JSON`, async () => {
+      const resposta = await request(app).post(rota).send(corpo);
+
+      expect(resposta.status).toBe(400);
+      expect(resposta.body.erro).toBeTypeOf('string');
+    });
+  }
+
+  const leituras = [
+    '/api/sono',
+    '/api/hidratacao',
+    '/api/humor',
+    '/api/medicamentos',
+    '/api/medicacao',
+  ];
+
+  for (const rota of leituras) {
+    it(`GET ${rota} responde 500 em JSON, não em HTML`, async () => {
+      const resposta = await request(app).get(rota);
+
+      expect(resposta.status).toBe(500);
+      expect(resposta.headers['content-type']).toMatch(/application\/json/);
+      expect(resposta.body.erro).toBe('Erro interno no servidor.');
+    });
+
+    it(`GET ${rota} não revela detalhes internos da falha`, async () => {
+      const resposta = await request(app).get(rota);
+
+      expect(resposta.text).not.toContain('5432');
+      expect(resposta.text).not.toContain('at Layer');
+    });
+  }
+
+  it('GET /api/alertas responde 500 e não finge que não há alertas', async () => {
+    const resposta = await request(app).get('/api/alertas');
+
+    expect(resposta.status).toBe(500);
+    expect(Array.isArray(resposta.body)).toBe(false);
+  });
+
+  it('GET /api/regras responde 500', async () => {
+    const resposta = await request(app).get('/api/regras');
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+
+  it('PUT /api/regras/:codigo responde 500 quando não consegue salvar', async () => {
+    const resposta = await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: true, limiar: { dias: 4 } });
+
+    expect(resposta.status).toBe(500);
+  });
+
+  it('PUT /api/regras/:codigo valida antes de tocar no banco', async () => {
+    const semAtiva = await request(app)
+      .put('/api/regras/MR01')
+      .send({ limiar: { dias: 4 } });
+
+    expect(semAtiva.status).toBe(400);
+
+    const limiarRuim = await request(app)
+      .put('/api/regras/MR01')
+      .send({ ativa: true, limiar: { dias: 0 } });
+
+    expect(limiarRuim.status).toBe(400);
+  });
+
+  it('GET /api/relatorio/:mes responde 400', async () => {
+    const resposta = await request(app).get('/api/relatorio/2026-11');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+
+  it('GET /api/relatorio/:mes/pdf responde 400 em JSON, não em PDF truncado', async () => {
+    const resposta = await request(app).get('/api/relatorio/2026-11/pdf');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.headers['content-type']).toMatch(/application\/json/);
+  });
+});
+
+describe('tratadorDeErro', () => {
+  it('responde 500 em JSON quando a resposta ainda não começou', () => {
+    const res = { headersSent: false, status: vi.fn(() => res), json: vi.fn(() => res) };
+    const next = vi.fn();
+
+    tratadorDeErro(new Error(BANCO_FORA), {}, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ erro: 'Erro interno no servidor.' });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('repassa o erro quando a resposta já começou a ser enviada', () => {
+    const res = { headersSent: true, status: vi.fn(() => res), json: vi.fn(() => res) };
+    const next = vi.fn();
+    const erro = new Error('fluxo do PDF interrompido');
+
+    tratadorDeErro(erro, {}, res, next);
+
+    expect(next).toHaveBeenCalledWith(erro);
+    expect(res.status).not.toHaveBeenCalled();
+  });
+});
+
+describe('os arquivos de teste servidos em public', () => {
+  it('não ficam acessíveis pela internet', async () => {
+    const resposta = await request(app).get('/app/calculos.test.js');
+
+    expect(resposta.status).toBe(404);
+  });
+
+  it('não bloqueiam o arquivo que de fato roda no navegador', async () => {
+    const resposta = await request(app).get('/app/calculos.js');
+
+    expect(resposta.status).not.toBe(404);
+  });
+});
