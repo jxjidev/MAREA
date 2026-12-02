@@ -93,7 +93,7 @@ Conjunto completo em [§1.6 — Métricas de Sucesso](docs/RFC.md#16-métricas-d
 | Marco | Descrição | Prazo |
 |---|---|---|
 | M2 | Setup: repositório, CI/CD, SonarCloud, banco e ambiente de produção | 18/09/2026 |
-| M3 | Segunda orientação evidenciada — *gate de habilitação* | 30/09/2026 |
+| M3 | Segunda orientação evidenciada (*gate de habilitação*) | 30/09/2026 |
 | M4 | Fluxo 1: registro diário das quatro variáveis | 16/10/2026 |
 | M5 | Fluxo 2: motor de regras e notificações | 30/10/2026 |
 | M6 | Fluxo 3: histórico, gráficos e relatório mensal | 13/11/2026 |
