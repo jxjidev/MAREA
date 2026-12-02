@@ -2,7 +2,7 @@
 
 **Aplicação Web Progressiva de apoio ao automonitoramento de rotina para pessoas com Transtorno Bipolar**
 
-Projeto de Portfólio — Engenharia de Software, Centro Universitário Católica de Santa Catarina
+Projeto de Portfólio, Engenharia de Software, Centro Universitário Católica de Santa Catarina
 Autor: Gabriel Costa dos Santos · Linha de projeto: **Web Apps** · Semestre 2026/2
 
 ---
