@@ -237,3 +237,82 @@ describe('API do MAREA', () => {
     expect(resposta.body.subarray(0, 4).toString()).toBe('%PDF');
   });
 });
+describe('remoção de registros', () => {
+  const app = criarApp();
+  const DIA = '2026-02-17';
+
+  beforeAll(async () => {
+    await prisma.usuario.upsert({
+      where: { id: USUARIO_DEMO },
+      update: {},
+      create: { id: USUARIO_DEMO, email: 'demo@marea.app', senhaHash: 'teste' },
+    });
+  });
+
+  it('remove um registro de sono e devolve 204', async () => {
+    await request(app).post('/api/sono')
+      .send({ dataReferencia: DIA, horaDormir: '23:00', horaAcordar: '07:00' });
+
+    const remocao = await request(app).delete(`/api/sono/${DIA}`);
+    expect(remocao.status).toBe(204);
+
+    const lista = await request(app).get('/api/sono');
+    expect(lista.body.some((r) => String(r.dataReferencia).startsWith(DIA))).toBe(false);
+  });
+
+  it('remover duas vezes responde 404 na segunda', async () => {
+    await request(app).post('/api/hidratacao')
+      .send({ dataReferencia: DIA, quantidadeMl: 500 });
+
+    expect((await request(app).delete(`/api/hidratacao/${DIA}`)).status).toBe(204);
+
+    const segunda = await request(app).delete(`/api/hidratacao/${DIA}`);
+    expect(segunda.status).toBe(404);
+    expect(segunda.body.erro).toBeTypeOf('string');
+  });
+
+  it('remove um registro de humor', async () => {
+    await request(app).post('/api/humor').send({ dataReferencia: DIA, nivel: 3 });
+
+    expect((await request(app).delete(`/api/humor/${DIA}`)).status).toBe(204);
+  });
+
+  it('recusa data fora do formato', async () => {
+    const resposta = await request(app).delete('/api/sono/17-02-2026');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toContain('AAAA-MM-DD');
+  });
+
+  it('desativa um medicamento sem apagar o histórico de doses', async () => {
+    const criado = await request(app).post('/api/medicamentos')
+      .send({ nome: 'Teste de remoção', dose: '10 mg', horarioPrevisto: '23:59' });
+
+    const id = criado.body.id;
+
+    await request(app).post('/api/medicacao')
+      .send({ dataReferencia: DIA, medicamentoId: id, tomado: true });
+
+    expect((await request(app).delete(`/api/medicamentos/${id}`)).status).toBe(204);
+
+    const lista = await request(app).get('/api/medicamentos');
+    expect(lista.body.some((m) => m.id === id)).toBe(false);
+
+    const doses = await request(app).get('/api/medicacao');
+    expect(doses.body.some((d) => d.medicamentoId === id)).toBe(true);
+
+    await prisma.medicamento.delete({ where: { id } });
+  });
+
+  it('desativar duas vezes responde 404 na segunda', async () => {
+    const criado = await request(app).post('/api/medicamentos')
+      .send({ nome: 'Teste de remoção dupla', dose: '5 mg', horarioPrevisto: '23:58' });
+
+    const id = criado.body.id;
+
+    expect((await request(app).delete(`/api/medicamentos/${id}`)).status).toBe(204);
+    expect((await request(app).delete(`/api/medicamentos/${id}`)).status).toBe(404);
+
+    await prisma.medicamento.delete({ where: { id } });
+  });
+});

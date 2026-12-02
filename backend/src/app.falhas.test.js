@@ -22,6 +22,10 @@ vi.mock('./dados/registros.js', () => {
     carregarMes: falha,
     carregarConfiguracoes: falha,
     salvarConfiguracao: falha,
+    removerSono: falha,
+    removerHidratacao: falha,
+    removerHumor: falha,
+    desativarMedicamento: falha,
   };
 });
 
@@ -165,5 +169,32 @@ describe('os arquivos de teste servidos em public', () => {
     const resposta = await request(app).get('/app/calculos.js');
 
     expect(resposta.status).not.toBe(404);
+  });
+});
+
+describe('remoção de registro com o banco de dados indisponível', () => {
+  const rotas = ['/api/sono', '/api/hidratacao', '/api/humor'];
+
+  for (const rota of rotas) {
+    it(`DELETE ${rota}/:dia recusa data fora do formato antes de tocar no banco`, async () => {
+      const resposta = await request(app).delete(`${rota}/02-12-2026`);
+
+      expect(resposta.status).toBe(400);
+      expect(resposta.body.erro).toContain('AAAA-MM-DD');
+    });
+
+    it(`DELETE ${rota}/:dia responde 400 quando a remoção falha`, async () => {
+      const resposta = await request(app).delete(`${rota}/2026-12-02`);
+
+      expect(resposta.status).toBe(400);
+      expect(resposta.body.erro).toBeTypeOf('string');
+    });
+  }
+
+  it('DELETE /api/medicamentos/:id responde 400 quando a desativação falha', async () => {
+    const resposta = await request(app).delete('/api/medicamentos/qualquer');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toBeTypeOf('string');
   });
 });

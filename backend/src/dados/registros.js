@@ -206,3 +206,33 @@ export async function salvarConfiguracao({ regraCodigo, ativa, limiar }) {
     create: { usuarioId: USUARIO_DEMO, regraCodigo, ativa, limiar },
   });
 }
+
+function naData(dataReferencia) {
+  return {
+    usuarioId: USUARIO_DEMO,
+    dataReferencia: new Date(`${dataReferencia}T00:00:00Z`),
+  };
+}
+
+export async function removerSono(dataReferencia) {
+  const { count } = await prisma.registroSono.deleteMany({ where: naData(dataReferencia) });
+  return count;
+}
+
+export async function removerHidratacao(dataReferencia) {
+  const { count } = await prisma.registroHidratacao.deleteMany({ where: naData(dataReferencia) });
+  return count;
+}
+
+export async function removerHumor(dataReferencia) {
+  const { count } = await prisma.registroHumor.deleteMany({ where: naData(dataReferencia) });
+  return count;
+}
+
+export async function desativarMedicamento(id) {
+  const { count } = await prisma.medicamento.updateMany({
+    where: { id, usuarioId: USUARIO_DEMO, ativo: true },
+    data: { ativo: false },
+  });
+  return count;
+}

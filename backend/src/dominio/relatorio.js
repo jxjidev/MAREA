@@ -145,3 +145,9 @@ export function resumirMes(registros, mes) {
     medicacao: resumirMedicacao(medicacaoDoMes),
   };
 }
+
+export const FORMATO_DIA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+export function diaValido(dia) {
+  return typeof dia === 'string' && FORMATO_DIA.test(dia);
+}

@@ -14,15 +14,41 @@ import {
   carregarMes,
   carregarConfiguracoes,
   salvarConfiguracao,
+  removerSono,
+  removerHidratacao,
+  removerHumor,
+  desativarMedicamento,
 } from './dados/registros.js';
 import { avaliarRegras } from './dominio/motor.js';
-import { resumirMes } from './dominio/relatorio.js';
+import { diaValido, resumirMes } from './dominio/relatorio.js';
 import { gerarPdf } from './dominio/pdf.js';
 import {
   descreverRegras,
   limiarValido,
   mesclarConfiguracoes,
 } from './dominio/configuracao.js';
+
+export function rotaDeRemocao(app, caminho, remover) {
+  app.delete(caminho, async (req, res) => {
+    const { dia } = req.params;
+
+    if (!diaValido(dia)) {
+      return res.status(400).json({ erro: 'Informe a data no formato AAAA-MM-DD.' });
+    }
+
+    try {
+      const removidos = await remover(dia);
+
+      if (removidos === 0) {
+        return res.status(404).json({ erro: 'Nenhum registro nesta data.' });
+      }
+
+      return res.status(204).end();
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+  });
+}
 
 export function tratadorDeErro(erro, req, res, next) {
   if (res.headersSent) {
@@ -50,7 +76,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.5.0',
+      versao: '0.6.0',
       horario: new Date().toISOString(),
     });
   });
@@ -223,6 +249,24 @@ export function criarApp() {
     const documento = gerarPdf(resumo, registros.sono);
     documento.pipe(res);
     return undefined;
+  });
+
+  rotaDeRemocao(app, '/api/sono/:dia', removerSono);
+  rotaDeRemocao(app, '/api/hidratacao/:dia', removerHidratacao);
+  rotaDeRemocao(app, '/api/humor/:dia', removerHumor);
+
+  app.delete('/api/medicamentos/:id', async (req, res) => {
+    try {
+      const desativados = await desativarMedicamento(req.params.id);
+
+      if (desativados === 0) {
+        return res.status(404).json({ erro: 'Medicamento não encontrado.' });
+      }
+
+      return res.status(204).end();
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
   });
 
   app.use(tratadorDeErro);

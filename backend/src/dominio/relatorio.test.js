@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resumirMes } from './relatorio.js';
+import { diaValido, resumirMes } from './relatorio.js';
 
 const VAZIO = { sono: [], hidratacao: [], humor: [], medicacao: [] };
 
@@ -149,5 +149,33 @@ describe('resumirMes: dias com registro', () => {
     };
     const resumo = resumirMes(registros, '2026-11');
     expect(resumo.diasComRegistro).toBe(3);
+  });
+});
+
+describe('diaValido', () => {
+  it('aceita uma data no formato AAAA-MM-DD', () => {
+    expect(diaValido('2026-12-02')).toBe(true);
+    expect(diaValido('2026-01-01')).toBe(true);
+    expect(diaValido('2026-12-31')).toBe(true);
+  });
+
+  it('recusa mês e dia fora da faixa', () => {
+    expect(diaValido('2026-00-10')).toBe(false);
+    expect(diaValido('2026-13-10')).toBe(false);
+    expect(diaValido('2026-12-00')).toBe(false);
+    expect(diaValido('2026-12-32')).toBe(false);
+  });
+
+  it('recusa formato errado', () => {
+    expect(diaValido('02/12/2026')).toBe(false);
+    expect(diaValido('2026-12')).toBe(false);
+    expect(diaValido('2026-12-2')).toBe(false);
+    expect(diaValido('')).toBe(false);
+  });
+
+  it('recusa o que não é texto', () => {
+    expect(diaValido(null)).toBe(false);
+    expect(diaValido(undefined)).toBe(false);
+    expect(diaValido(20261202)).toBe(false);
   });
 });
