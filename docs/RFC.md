@@ -740,7 +740,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 | K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 321 testes, distribuídos em 20 arquivos |
 | K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos, funções e instruções em `public/app/calculos.js`, em 63 testes |
 | K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
-| K4: Tempo para concluir um registro | < 30 s | Não aferido |
+| K4: Tempo para concluir um registro | < 30 s | Atendido na única medição realizada: 24 s para um registro de sono, contra a meta de 30 s. Medição do autor, n = 1. A margem é estreita e uma medição isolada não sustenta afirmação de atendimento consistente; o teste cronometrado com usuários previsto na §3 não foi realizado |
 | K5: Interações por registro | ≤ 3 | Atendido no fluxo implementado |
 | K6: Registro offline | 100% | Não atendido; ver §9.3 |
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
