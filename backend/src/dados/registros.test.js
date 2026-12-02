@@ -16,6 +16,7 @@ import {
   salvarInscricao,
   listarInscricoes,
   removerInscricao,
+  removerSono,
 } from './registros.js';
 
 describe('Repositório de registros', () => {
@@ -177,5 +178,76 @@ describe('Repositório de registros', () => {
 
     expect(await removerInscricao(endpoint)).toBe(1);
     expect(await removerInscricao(endpoint)).toBe(0);
+  });
+
+  describe('isolamento entre contas', () => {
+    const OUTRA_CONTA = '22222222-2222-2222-2222-222222222222';
+    const DIA = '2026-03-01';
+
+    beforeAll(async () => {
+      await prisma.usuario.upsert({
+        where: { id: OUTRA_CONTA },
+        update: {},
+        create: {
+          id: OUTRA_CONTA,
+          email: 'outra-conta@marea.app',
+          senhaHash: 'teste',
+        },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.registroMedicacao.deleteMany({ where: { usuarioId: OUTRA_CONTA } });
+      await prisma.medicamento.deleteMany({ where: { usuarioId: OUTRA_CONTA } });
+      await prisma.registroSono.deleteMany({ where: { usuarioId: OUTRA_CONTA } });
+      await prisma.usuario.delete({ where: { id: OUTRA_CONTA } });
+    });
+
+    it('não mistura registros de sono entre contas', async () => {
+      await registrarSono({ dataReferencia: DIA, horaDormir: '23:00', horaAcordar: '07:00' });
+      await registrarSono(
+        { dataReferencia: DIA, horaDormir: '01:00', horaAcordar: '05:00' }, OUTRA_CONTA);
+
+      const meus = await listarSono(30, USUARIO_DEMO);
+      const dela = await listarSono(30, OUTRA_CONTA);
+
+      expect(dela).toHaveLength(1);
+      expect(dela[0].duracaoMin).toBe(240);
+      expect(meus.map((r) => r.id)).not.toContain(dela[0].id);
+    });
+
+    it('remover em uma conta não apaga o registro da outra', async () => {
+      expect(await removerSono(DIA, OUTRA_CONTA)).toBe(1);
+
+      const meus = await listarSono(30, USUARIO_DEMO);
+
+      expect(meus.some((r) => r.dataReferencia.toISOString().startsWith(DIA))).toBe(true);
+      expect(await listarSono(30, OUTRA_CONTA)).toHaveLength(0);
+    });
+
+    it('não lista medicamentos de outra conta', async () => {
+      await cadastrarMedicamento({ nome: 'Remédio da outra conta', dose: '1 mg' }, OUTRA_CONTA);
+
+      const meus = await listarMedicamentos(USUARIO_DEMO);
+
+      expect(meus.some((m) => m.nome === 'Remédio da outra conta')).toBe(false);
+      expect(await listarMedicamentos(OUTRA_CONTA)).toHaveLength(1);
+    });
+
+    it('recusa dose em medicamento que pertence a outra conta', async () => {
+      const meu = await cadastrarMedicamento({ nome: 'Somente meu', dose: '1 mg' });
+
+      await expect(registrarMedicacao(
+        { dataReferencia: DIA, medicamentoId: meu.id, tomado: true }, OUTRA_CONTA),
+      ).rejects.toThrow('Medicamento não encontrado.');
+    });
+
+    it('recusa dose em medicamento que não existe', async () => {
+      await expect(registrarMedicacao({
+        dataReferencia: DIA,
+        medicamentoId: '00000000-0000-0000-0000-0000000000ff',
+        tomado: true,
+      })).rejects.toThrow('Medicamento não encontrado.');
+    });
   });
 });
