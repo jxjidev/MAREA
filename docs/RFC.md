@@ -672,7 +672,7 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF06 | Implementado | A tela de histórico apresenta sono, hidratação, humor e aderência à medicação, com filtro de 7, 14 e 30 dias. Dia sem registro é omitido do gráfico, e não tratado como zero |
 | RF07 | Implementado | As quatro variáveis são apresentadas no mesmo intervalo de tempo e na mesma janela de dias, uma abaixo da outra |
 | RF08 | Parcial | O motor avalia as seis regras, devolve as sinalizações à interface e as persiste em `notificacao`, uma linha por regra por dia, com histórico em `GET /api/notificacoes`. A persistência ocorre na avaliação, que é disparada pela leitura de `GET /api/alertas`, por não existir agendador próprio; isso se resolve com o RF10. A notificação fora da aplicação depende do RF10 |
-| RF09 | Implementado | `GET /api/regras` e `PUT /api/regras/:codigo`. O limiar de cada regra é validado no intervalo de 1 a 365 e persistido em `configuracao_regra`; a regra também pode ser desativada |
+| RF09 | Implementado | `GET /api/regras` e `PUT /api/regras/:codigo`. O limiar de cada regra é validado no intervalo de 1 a 365 e persistido em `configuracao_regra`; a regra também pode ser desativada. Como extensão, `GET /api/regras/sugestoes` calcula a base de sono do próprio usuário e sugere um limiar para a MR03, mantendo com o usuário a decisão de aplicar |
 | RF10 | Não implementado | |
 | RF11 | Implementado | `GET /api/relatorio/:mes` consolida sono, hidratação, humor e aderência à medicação do mês. O resumo é calculado sob demanda a partir dos registros; a tabela `relatorio_mensal` permanece criada e não utilizada como cache |
 | RF12 | Implementado | `GET /api/relatorio/:mes/pdf` gera o arquivo com pdfkit, com gráficos vetoriais de sono e de humor |
@@ -680,6 +680,16 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF14 | Não implementado | Decorrente do RF13 |
 | RF15 | Implementado | Manifest, ícones e Service Worker; instalável em Android e iOS |
 | RF16 | Não implementado | |
+
+**Sobre a sugestão de limiar do RF09.** A sugestão usa a mediana das noites
+registradas, exige no mínimo 10 noites e nunca fica abaixo do limiar padrão nem do valor
+que o usuário já configurou. Personalizar, portanto, só pode tornar a regra mais
+sensível. A alternativa descartada foi uma média móvel sem piso, que tem uma falha
+conhecida neste domínio: em um episódio prolongado de sono reduzido, a referência desce
+junto com o quadro e a regra deixa de disparar exatamente quando deveria. As regras MR01,
+MR02, MR04 e MR05 não recebem sugestão, porque a MR04 mede irregularidade de horário, em
+que a irregularidade é o próprio sinal, e as demais medem lacuna de registro e adesão, em
+que o limiar de população é o pertinente.
 
 ### 9.2 Fluxos de negócio da linha Web Apps
 
