@@ -1,4 +1,4 @@
-const VERSAO = 'marea-v3';
+const VERSAO = 'marea-v4';
 
 const CASCA = [
   '/',

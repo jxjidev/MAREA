@@ -86,3 +86,155 @@ export function limiarNoIntervalo(valor) {
 export function emLitros(ml) {
   return `${(ml / 1000).toFixed(1).replace('.', ',')} L`;
 }
+
+export const PERIODOS = [7, 14, 30];
+export const PERIODO_PADRAO = 14;
+
+export function diasDoPeriodo(dias, hoje = new Date()) {
+  const lista = [];
+
+  for (let atras = dias - 1; atras >= 0; atras -= 1) {
+    const data = new Date(hoje.getTime());
+    data.setDate(data.getDate() - atras);
+    lista.push(diaLocal(data));
+  }
+
+  return lista;
+}
+
+export function diaDoRegistro(registro) {
+  return String(registro.dataReferencia).slice(0, 10);
+}
+
+export function indexarPorDia(registros, campo) {
+  const mapa = {};
+
+  for (const registro of registros) {
+    mapa[diaDoRegistro(registro)] = registro[campo];
+  }
+
+  return mapa;
+}
+
+export function aderenciaPorDia(registros) {
+  const totais = {};
+
+  for (const registro of registros) {
+    const dia = diaDoRegistro(registro);
+    if (totais[dia] === undefined) {
+      totais[dia] = { doses: 0, tomadas: 0 };
+    }
+    totais[dia].doses += 1;
+    if (registro.tomado) {
+      totais[dia].tomadas += 1;
+    }
+  }
+
+  const mapa = {};
+
+  for (const [dia, { doses, tomadas }] of Object.entries(totais)) {
+    mapa[dia] = tomadas / doses;
+  }
+
+  return mapa;
+}
+
+export function montarSerie(diasIso, mapa) {
+  return diasIso.map((dia) => ({
+    dia,
+    valor: mapa[dia] === undefined ? null : mapa[dia],
+  }));
+}
+
+export function faixaDaSerie(serie, pisoMinimo, tetoMinimo, folga = 0) {
+  const valores = serie.map((p) => p.valor).filter((v) => v !== null);
+
+  if (valores.length === 0) {
+    return { piso: pisoMinimo, teto: tetoMinimo };
+  }
+
+  return {
+    piso: Math.min(pisoMinimo, Math.min(...valores) - folga),
+    teto: Math.max(tetoMinimo, Math.max(...valores) + folga),
+  };
+}
+
+export function alturaNaFaixa(valor, faixa, topo, base) {
+  if (faixa.teto === faixa.piso) {
+    return (topo + base) / 2;
+  }
+
+  const preso = Math.max(faixa.piso, Math.min(faixa.teto, valor));
+  return base - ((preso - faixa.piso) / (faixa.teto - faixa.piso)) * (base - topo);
+}
+
+export function pontosDaSerie(serie, faixa, largura, topo, base) {
+  const ultimo = serie.length - 1;
+
+  return serie
+    .map((ponto, i) => ({
+      dia: ponto.dia,
+      valor: ponto.valor,
+      x: ultimo === 0 ? largura / 2 : (i * largura) / ultimo,
+      y: ponto.valor === null ? null : alturaNaFaixa(ponto.valor, faixa, topo, base),
+    }))
+    .filter((ponto) => ponto.y !== null);
+}
+
+export function caminhoSuave(pontos) {
+  if (pontos.length === 0) {
+    return '';
+  }
+
+  let caminho = `M ${pontos[0].x.toFixed(1)} ${pontos[0].y.toFixed(1)}`;
+
+  for (let i = 1; i < pontos.length; i += 1) {
+    const anterior = pontos[i - 1];
+    const atual = pontos[i];
+    const meio = ((anterior.x + atual.x) / 2).toFixed(1);
+
+    caminho += ` C ${meio} ${anterior.y.toFixed(1)}, ${meio} ${atual.y.toFixed(1)},`
+      + ` ${atual.x.toFixed(1)} ${atual.y.toFixed(1)}`;
+  }
+
+  return caminho;
+}
+
+export function emPorcentagem(fracao) {
+  return `${Math.round(fracao * 100)}%`;
+}
+
+export function nivelMaisFrequente(serie) {
+  const contagem = {};
+
+  for (const ponto of serie) {
+    if (ponto.valor !== null) {
+      contagem[ponto.valor] = (contagem[ponto.valor] || 0) + 1;
+    }
+  }
+
+  const niveis = Object.keys(contagem);
+
+  if (niveis.length === 0) {
+    return null;
+  }
+
+  return Number(niveis.reduce(
+    (melhor, nivel) => (contagem[nivel] > contagem[melhor] ? nivel : melhor)
+  ));
+}
+
+export function resumoDaSerie(serie) {
+  const valores = serie.map((p) => p.valor).filter((v) => v !== null);
+
+  if (valores.length === 0) {
+    return { dias: 0, media: null, menor: null, maior: null };
+  }
+
+  return {
+    dias: valores.length,
+    media: valores.reduce((total, v) => total + v, 0) / valores.length,
+    menor: Math.min(...valores),
+    maior: Math.max(...valores),
+  };
+}

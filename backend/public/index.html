@@ -337,6 +337,34 @@
   .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
   .onda-dados svg { display: block; width: 100%; height: auto; }
 
+  .periodos { display: flex; gap: 9px; margin-bottom: 18px; }
+  .periodos button {
+    flex: 1;
+    padding: 10px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--borda);
+    background: var(--superficie);
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .periodos button:hover { border-color: var(--icone); color: var(--tinta); }
+  .periodos button[aria-pressed="true"] {
+    background: var(--azul);
+    border-color: var(--azul);
+    color: #fff;
+  }
+  .periodos button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .serie { background: var(--cartao); border-radius: 16px; padding: 15px 16px; margin-bottom: 13px; }
+  .serie h3 { font-size: 14.5px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .serie .resumo-serie { font-size: 13.5px; color: var(--tinta-2); margin: 3px 0 11px; }
+  .serie svg { display: block; width: 100%; height: auto; }
+  .serie .legenda { margin-top: 9px; }
+  .serie.quieta .resumo-serie { color: var(--tinta-3); margin-bottom: 0; }
+
   .mare-linha { animation: traca-mare .8s ease-out both; }
   .mare-agua  { animation: enche-mare .8s ease-out both; }
 
@@ -820,8 +848,14 @@
 
   <div class="destaque">
     <div class="simbolo"><svg viewBox="0 0 24 24"><use href="#i-onda"/></svg></div>
-    <h1>Histórico de sono</h1>
+    <h1>Histórico</h1>
   </div>
+
+  <div class="periodos" role="group" aria-label="Período do histórico" id="periodos"></div>
+
+  <div id="comparativo"></div>
+
+  <h2 class="titulo-secao">Noites registradas</h2>
 
   <table id="tabelaSono" hidden>
     <thead>
@@ -911,17 +945,31 @@
 
 <script type="module">
 import {
+  COPO_ML,
   HUMOR_TEXTO,
+  PERIODOS,
+  PERIODO_PADRAO,
+  aderenciaPorDia,
   alturaDaMare,
+  alturaNaFaixa,
+  caminhoSuave,
   diaLocal,
   diaMes,
+  diasDoPeriodo,
   duracaoPrevista,
   emLitros,
+  emPorcentagem,
   escalaDoSono,
+  faixaDaSerie,
   horasMinutos,
+  indexarPorDia,
   limiarNoIntervalo,
+  montarSerie,
   nivelDaAgua,
+  nivelMaisFrequente,
   ondaNoNivel,
+  pontosDaSerie,
+  resumoDaSerie,
 } from './app/calculos.js';
 
 const TEMA_SALVO = 'marea:tema';
@@ -999,7 +1047,10 @@ function abrir(destino) {
   window.scrollTo(0, 0);
 
   if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
-  if (destino === 'telaHistorico') carregarResumo();
+  if (destino === 'telaHistorico') {
+    carregarResumo();
+    carregarComparativo();
+  }
   if (destino === 'telaMedicacao') carregarRemedios();
   if (destino === 'telaPerfil') carregarRegras();
 }
@@ -1336,6 +1387,154 @@ function desenharMare(registros, legenda) {
     diaMes(String(registros[registros.length - 1].dataReferencia).slice(0, 10));
 }
 
+let periodoAtual = PERIODO_PADRAO;
+let dadosDoHistorico = null;
+
+const CONTAGEM = (dias) => (dias === 1 ? '1 dia' : dias + ' dias');
+
+const SERIES = [
+  {
+    titulo: 'Sono',
+    rotulo: 'Horas dormidas por noite',
+    mapa: (dados) => indexarPorDia(dados.sono, 'duracaoMin'),
+    piso: 300,
+    teto: 540,
+    folga: 45,
+    referencia: 360,
+    resumir: (serie) => {
+      const resumo = resumoDaSerie(serie);
+      return 'média de ' + horasMinutos(Math.round(resumo.media))
+        + ' em ' + CONTAGEM(resumo.dias);
+    },
+  },
+  {
+    titulo: 'Hidratação',
+    rotulo: 'Água por dia',
+    mapa: (dados) => indexarPorDia(dados.agua, 'quantidadeMl'),
+    piso: 0,
+    teto: COPO_ML,
+    folga: 0,
+    referencia: COPO_ML,
+    resumir: (serie) => {
+      const resumo = resumoDaSerie(serie);
+      return 'média de ' + emLitros(Math.round(resumo.media))
+        + ' em ' + CONTAGEM(resumo.dias);
+    },
+  },
+  {
+    titulo: 'Humor',
+    rotulo: 'Nível relatado por dia',
+    mapa: (dados) => indexarPorDia(dados.humor, 'nivel'),
+    piso: 1,
+    teto: 5,
+    folga: 0,
+    referencia: 3,
+    resumir: (serie) => {
+      const resumo = resumoDaSerie(serie);
+      return HUMOR_TEXTO[nivelMaisFrequente(serie)].toLowerCase()
+        + ' na maior parte, em ' + CONTAGEM(resumo.dias);
+    },
+  },
+  {
+    titulo: 'Medicação',
+    rotulo: 'Doses tomadas por dia',
+    mapa: (dados) => aderenciaPorDia(dados.medicacao),
+    piso: 0,
+    teto: 1,
+    folga: 0,
+    referencia: 1,
+    resumir: (serie) => {
+      const resumo = resumoDaSerie(serie);
+      return 'aderência média de ' + emPorcentagem(resumo.media)
+        + ' em ' + CONTAGEM(resumo.dias);
+    },
+  },
+];
+
+function montarPeriodos() {
+  const caixa = $('periodos');
+
+  caixa.innerHTML = PERIODOS.map((dias) =>
+    '<button type="button" data-dias="' + dias + '" aria-pressed="'
+    + (dias === periodoAtual) + '">' + dias + ' dias</button>').join('');
+
+  caixa.querySelectorAll('button').forEach((botao) => {
+    botao.addEventListener('click', () => {
+      periodoAtual = Number(botao.dataset.dias);
+      caixa.querySelectorAll('button').forEach((outro) =>
+        outro.setAttribute('aria-pressed', String(outro === botao)));
+      desenharComparativo();
+    });
+  });
+}
+
+function desenharSerie(definicao, dias) {
+  const L = 400;
+  const A = 90;
+  const topo = 10;
+  const base = 78;
+
+  const serie = montarSerie(dias, definicao.mapa(dadosDoHistorico));
+  const faixa = faixaDaSerie(serie, definicao.piso, definicao.teto, definicao.folga);
+  const pontos = pontosDaSerie(serie, faixa, L, topo, base);
+
+  if (pontos.length === 0) {
+    return '<div class="serie quieta">'
+      + '<h3>' + definicao.titulo + '</h3>'
+      + '<p class="resumo-serie">Nada registrado neste período.</p>'
+      + '</div>';
+  }
+
+  const linha = caminhoSuave(pontos);
+  const referencia = alturaNaFaixa(definicao.referencia, faixa, topo, base);
+
+  const desenho = pontos.length === 1
+    ? '<circle cx="' + pontos[0].x.toFixed(1) + '" cy="' + pontos[0].y.toFixed(1)
+      + '" r="4" fill="var(--grafico-linha)"/>'
+    : '<path class="mare-agua" d="' + linha + ' L ' + L + ' ' + A + ' L 0 ' + A
+      + ' Z" fill="var(--grafico-area)"/>'
+      + '<path class="mare-linha" pathLength="1" d="' + linha
+      + '" fill="none" stroke="var(--grafico-linha)" stroke-width="2" '
+      + 'stroke-linecap="round"/>';
+
+  return '<div class="serie">'
+    + '<h3>' + definicao.titulo + '</h3>'
+    + '<p class="resumo-serie">' + definicao.resumir(serie) + '</p>'
+    + '<svg viewBox="0 0 ' + L + ' ' + A + '" preserveAspectRatio="none" '
+    + 'role="img" aria-label="' + definicao.rotulo + '">'
+    + '<line x1="0" y1="' + referencia.toFixed(1) + '" x2="' + L + '" y2="'
+    + referencia.toFixed(1) + '" stroke="var(--grafico-referencia)" '
+    + 'stroke-width="1" stroke-dasharray="3 5"/>'
+    + desenho
+    + '</svg>'
+    + '<div class="legenda"><span>' + diaMes(dias[0]) + '</span>'
+    + '<span>' + diaMes(dias[dias.length - 1]) + '</span></div>'
+    + '</div>';
+}
+
+function desenharComparativo() {
+  if (dadosDoHistorico === null) {
+    return;
+  }
+
+  const dias = diasDoPeriodo(periodoAtual);
+
+  $('comparativo').innerHTML =
+    SERIES.map((definicao) => desenharSerie(definicao, dias)).join('');
+}
+
+async function carregarComparativo() {
+  const [sono, agua, humor, medicacao] = await Promise.all([
+    fetch('/api/sono').then((r) => r.json()).catch(() => []),
+    fetch('/api/hidratacao').then((r) => r.json()).catch(() => []),
+    fetch('/api/humor').then((r) => r.json()).catch(() => []),
+    fetch('/api/medicacao').then((r) => r.json()).catch(() => []),
+  ]);
+
+  dadosDoHistorico = { sono, agua, humor, medicacao };
+  desenharComparativo();
+}
+
 const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
                     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -1583,6 +1782,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+montarPeriodos();
 atualizarInicio();
 
 Object.assign(window, {
