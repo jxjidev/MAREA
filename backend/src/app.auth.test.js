@@ -1,0 +1,308 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import request from 'supertest';
+import { MINIMO_DO_SEGREDO, NOME_DO_COOKIE } from './dominio/sessao.js';
+import { gerarHash } from './dominio/senha.js';
+
+const SEGREDO = 'x'.repeat(MINIMO_DO_SEGREDO);
+const ID_DO_USUARIO = '11111111-1111-1111-1111-111111111111';
+const EMAIL = 'joji@marea.app';
+const SENHA = 'senha-de-teste';
+
+const banco = {
+  porEmail: null,
+  porId: null,
+  criado: null,
+  erroAoCriar: null,
+  erroAoBuscar: null,
+};
+
+vi.mock('./dados/registros.js', () => {
+  const vazio = () => Promise.resolve([]);
+
+  return {
+    USUARIO_DEMO: 'usuario-demo',
+    registrarSono: vazio,
+    listarSono: vazio,
+    registrarHidratacao: vazio,
+    listarHidratacao: vazio,
+    registrarHumor: vazio,
+    listarHumor: vazio,
+    cadastrarMedicamento: vazio,
+    listarMedicamentos: vazio,
+    registrarMedicacao: vazio,
+    listarMedicacao: vazio,
+    carregarRegistrosParaRegras: vazio,
+    carregarMes: vazio,
+    carregarConfiguracoes: vazio,
+    salvarConfiguracao: vazio,
+    removerSono: vazio,
+    removerHidratacao: vazio,
+    removerHumor: vazio,
+    desativarMedicamento: vazio,
+    codigosNotificadosHoje: vazio,
+    gravarNotificacoes: vazio,
+    listarNotificacoes: vazio,
+    marcarNotificacoesLidas: vazio,
+    salvarInscricao: vazio,
+    listarInscricoes: vazio,
+    removerInscricao: vazio,
+  };
+});
+
+vi.mock('./dados/usuarios.js', () => ({
+  CONFLITO_DE_UNICIDADE: 'P2002',
+  criarUsuario: async () => {
+    if (banco.erroAoCriar !== null) {
+      throw banco.erroAoCriar;
+    }
+    return banco.criado;
+  },
+  buscarUsuarioPorEmail: async () => {
+    if (banco.erroAoBuscar !== null) {
+      throw banco.erroAoBuscar;
+    }
+    return banco.porEmail;
+  },
+  buscarUsuarioPorId: async () => {
+    if (banco.erroAoBuscar !== null) {
+      throw banco.erroAoBuscar;
+    }
+    return banco.porId;
+  },
+}));
+
+const { criarApp } = await import('./app.js');
+
+const app = criarApp();
+
+function cookieDaResposta(resposta) {
+  const cabecalho = resposta.headers['set-cookie'] || [];
+  return cabecalho.find((c) => c.startsWith(`${NOME_DO_COOKIE}=`)) || null;
+}
+
+beforeEach(() => {
+  banco.porEmail = null;
+  banco.porId = null;
+  banco.criado = null;
+  banco.erroAoCriar = null;
+  banco.erroAoBuscar = null;
+  vi.stubEnv('JWT_SEGREDO', SEGREDO);
+});
+
+describe('cadastro de usuário', () => {
+  it('cria a conta e devolve 201 sem expor o hash', async () => {
+    banco.criado = { id: ID_DO_USUARIO, email: EMAIL };
+
+    const resposta = await request(app).post('/api/auth/registro')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(201);
+    expect(resposta.body).toEqual({ id: ID_DO_USUARIO, email: EMAIL });
+    expect(resposta.body.senhaHash).toBeUndefined();
+  });
+
+  it('recusa e-mail inválido', async () => {
+    const resposta = await request(app).post('/api/auth/registro')
+      .send({ email: 'sem-arroba', senha: SENHA });
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toContain('e-mail');
+  });
+
+  it('recusa senha curta demais', async () => {
+    const resposta = await request(app).post('/api/auth/registro')
+      .send({ email: EMAIL, senha: 'curta' });
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toContain('ao menos');
+  });
+
+  it('recusa corpo vazio', async () => {
+    const resposta = await request(app).post('/api/auth/registro').send();
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('responde 409 quando o e-mail já existe', async () => {
+    banco.erroAoCriar = Object.assign(new Error('unique'), { code: 'P2002' });
+
+    const resposta = await request(app).post('/api/auth/registro')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(409);
+    expect(resposta.body.erro).toContain('Já existe');
+  });
+
+  it('responde 500 sem vazar a mensagem do banco', async () => {
+    banco.erroAoCriar = new Error("Can't reach database server at 127.0.0.1:5432");
+
+    const resposta = await request(app).post('/api/auth/registro')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBe('Erro interno no servidor.');
+    expect(resposta.body.erro).not.toContain('127.0.0.1');
+  });
+});
+
+describe('login', () => {
+  it('aceita a senha correta e devolve o cookie da sessão', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toEqual({ id: ID_DO_USUARIO, email: EMAIL });
+
+    const cookie = cookieDaResposta(resposta);
+
+    expect(cookie).not.toBe(null);
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+  });
+
+  it('aceita o e-mail em outra caixa', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: 'Joji@Marea.App', senha: SENHA });
+
+    expect(resposta.status).toBe(200);
+  });
+
+  it('recusa a senha errada sem dizer qual campo errou', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: 'outra-senha' });
+
+    expect(resposta.status).toBe(401);
+    expect(resposta.body.erro).toBe('E-mail ou senha incorretos.');
+    expect(cookieDaResposta(resposta)).toBe(null);
+  });
+
+  it('dá a mesma resposta para e-mail inexistente', async () => {
+    banco.porEmail = null;
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: 'ninguem@marea.app', senha: SENHA });
+
+    expect(resposta.status).toBe(401);
+    expect(resposta.body.erro).toBe('E-mail ou senha incorretos.');
+  });
+
+  it('recusa e-mail malformado', async () => {
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: 'sem-arroba', senha: SENHA });
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa senha que não é texto', async () => {
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: 42 });
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa corpo vazio', async () => {
+    const resposta = await request(app).post('/api/auth/login').send();
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('responde 503 quando o servidor não tem segredo configurado', async () => {
+    vi.stubEnv('JWT_SEGREDO', undefined);
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(503);
+  });
+
+  it('responde 500 sem vazar a mensagem do banco', async () => {
+    banco.erroAoBuscar = new Error("Can't reach database server at 127.0.0.1:5432");
+
+    const resposta = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBe('Erro interno no servidor.');
+  });
+});
+
+describe('logout', () => {
+  it('limpa o cookie e responde 204', async () => {
+    const resposta = await request(app).post('/api/auth/logout');
+
+    expect(resposta.status).toBe(204);
+    expect(cookieDaResposta(resposta)).toContain(`${NOME_DO_COOKIE}=;`);
+  });
+});
+
+describe('quem sou eu', () => {
+  it('responde 401 sem cookie', async () => {
+    const resposta = await request(app).get('/api/auth/eu');
+
+    expect(resposta.status).toBe(401);
+  });
+
+  it('responde 401 com cookie inválido', async () => {
+    const resposta = await request(app).get('/api/auth/eu')
+      .set('Cookie', `${NOME_DO_COOKIE}=token-inventado`);
+
+    expect(resposta.status).toBe(401);
+  });
+
+  it('devolve o usuário com um cookie válido', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.porId = { id: ID_DO_USUARIO, email: EMAIL };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    const resposta = await request(app).get('/api/auth/eu')
+      .set('Cookie', cookieDaResposta(login).split(';')[0]);
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toEqual({ id: ID_DO_USUARIO, email: EMAIL });
+  });
+
+  it('responde 401 quando a conta do token já não existe', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.porId = null;
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    const resposta = await request(app).get('/api/auth/eu')
+      .set('Cookie', cookieDaResposta(login).split(';')[0]);
+
+    expect(resposta.status).toBe(401);
+  });
+
+  it('responde 401 quando o servidor não tem segredo configurado', async () => {
+    banco.porId = { id: ID_DO_USUARIO, email: EMAIL };
+    vi.stubEnv('JWT_SEGREDO', undefined);
+
+    const resposta = await request(app).get('/api/auth/eu')
+      .set('Cookie', `${NOME_DO_COOKIE}=qualquer`);
+
+    expect(resposta.status).toBe(401);
+  });
+
+  it('responde 500 quando a consulta ao banco falha', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    banco.erroAoBuscar = new Error('falha');
+
+    const resposta = await request(app).get('/api/auth/eu')
+      .set('Cookie', cookieDaResposta(login).split(';')[0]);
+
+    expect(resposta.status).toBe(500);
+  });
+});

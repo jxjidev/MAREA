@@ -42,6 +42,30 @@ import {
   limiarValido,
   mesclarConfiguracoes,
 } from './dominio/configuracao.js';
+import {
+  HASH_DE_COMPARACAO,
+  MINIMO_DA_SENHA,
+  conferirSenha,
+  emailValido,
+  gerarHash,
+  normalizarEmail,
+  senhaValida,
+} from './dominio/senha.js';
+import {
+  NOME_DO_COOKIE,
+  conexaoSegura,
+  gerarToken,
+  lerCookie,
+  lerToken,
+  opcoesDoCookie,
+  segredoDaSessao,
+} from './dominio/sessao.js';
+import {
+  CONFLITO_DE_UNICIDADE,
+  buscarUsuarioPorEmail,
+  buscarUsuarioPorId,
+  criarUsuario,
+} from './dados/usuarios.js';
 
 export async function anotarSinalizacoes(codigos) {
   try {
@@ -106,6 +130,20 @@ export function criarApp() {
   });
 
   app.use((req, res, next) => {
+    if (!req.path.startsWith('/api/')) {
+      return next();
+    }
+
+    const segredo = segredoDaSessao();
+
+    req.usuarioId = segredo === null
+      ? null
+      : lerToken(lerCookie(req.headers.cookie, NOME_DO_COOKIE), segredo);
+
+    return next();
+  });
+
+  app.use((req, res, next) => {
     if (req.path.endsWith('.test.js')) {
       return res.status(404).end();
     }
@@ -121,6 +159,88 @@ export function criarApp() {
       versao: '0.10.0',
       horario: new Date().toISOString(),
     });
+  });
+
+  app.post('/api/auth/registro', async (req, res) => {
+    const { email, senha } = req.body || {};
+
+    if (!emailValido(email)) {
+      return res.status(400).json({ erro: 'Informe um e-mail válido.' });
+    }
+
+    if (!senhaValida(senha)) {
+      return res.status(400).json({
+        erro: `A senha precisa de ao menos ${MINIMO_DA_SENHA} caracteres.`,
+      });
+    }
+
+    try {
+      const senhaHash = await gerarHash(senha);
+      const usuario = await criarUsuario({ email: normalizarEmail(email), senhaHash });
+
+      return res.status(201).json({ id: usuario.id, email: usuario.email });
+    } catch (erro) {
+      if (erro.code === CONFLITO_DE_UNICIDADE) {
+        return res.status(409).json({ erro: 'Já existe uma conta com este e-mail.' });
+      }
+
+      return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    const { email, senha } = req.body || {};
+    const segredo = segredoDaSessao();
+
+    if (segredo === null) {
+      return res.status(503).json({ erro: 'Autenticação não configurada neste servidor.' });
+    }
+
+    if (!emailValido(email) || typeof senha !== 'string') {
+      return res.status(400).json({ erro: 'Informe e-mail e senha.' });
+    }
+
+    try {
+      const usuario = await buscarUsuarioPorEmail(normalizarEmail(email));
+
+      const hash = usuario === null ? HASH_DE_COMPARACAO : usuario.senhaHash;
+      const confere = await conferirSenha(senha, hash) && usuario !== null;
+
+      if (!confere) {
+        return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+      }
+
+      res.cookie(NOME_DO_COOKIE, gerarToken(usuario.id, segredo),
+        opcoesDoCookie(conexaoSegura(req)));
+
+      return res.json({ id: usuario.id, email: usuario.email });
+    } catch (erro) {
+      return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    res.clearCookie(NOME_DO_COOKIE, opcoesDoCookie(conexaoSegura(req)));
+
+    return res.status(204).end();
+  });
+
+  app.get('/api/auth/eu', async (req, res) => {
+    if (!req.usuarioId) {
+      return res.status(401).json({ erro: 'Sessão ausente ou expirada.' });
+    }
+
+    try {
+      const usuario = await buscarUsuarioPorId(req.usuarioId);
+
+      if (usuario === null) {
+        return res.status(401).json({ erro: 'Sessão ausente ou expirada.' });
+      }
+
+      return res.json({ id: usuario.id, email: usuario.email });
+    } catch (erro) {
+      return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
   });
 
   app.post('/api/sono', async (req, res) => {

@@ -36,6 +36,17 @@ vi.mock('./dados/registros.js', () => {
   };
 });
 
+vi.mock('./dados/usuarios.js', () => {
+  const falha = () => Promise.reject(new Error(BANCO_FORA));
+
+  return {
+    CONFLITO_DE_UNICIDADE: 'P2002',
+    criarUsuario: falha,
+    buscarUsuarioPorEmail: falha,
+    buscarUsuarioPorId: falha,
+  };
+});
+
 const { anotarSinalizacoes, criarApp, tratadorDeErro } = await import('./app.js');
 
 const app = criarApp();
@@ -274,5 +285,35 @@ describe('sugestão de limiar com o banco de dados indisponível', () => {
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBeTypeOf('string');
+  });
+});
+
+describe('autenticação com o banco de dados indisponível', () => {
+  const CONTA = { email: 'joji@marea.app', senha: 'senha-de-teste' };
+
+  it('POST /api/auth/registro responde 500 sem vazar o endereço do banco', async () => {
+    const resposta = await request(app).post('/api/auth/registro').send(CONTA);
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBe('Erro interno no servidor.');
+    expect(resposta.body.erro).not.toContain('127.0.0.1');
+  });
+
+  it('POST /api/auth/login responde 500 sem vazar o endereço do banco', async () => {
+    vi.stubEnv('JWT_SEGREDO', 'x'.repeat(32));
+
+    const resposta = await request(app).post('/api/auth/login').send(CONTA);
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBe('Erro interno no servidor.');
+    expect(resposta.body.erro).not.toContain('127.0.0.1');
+
+    vi.unstubAllEnvs();
+  });
+
+  it('POST /api/auth/logout continua respondendo 204', async () => {
+    const resposta = await request(app).post('/api/auth/logout');
+
+    expect(resposta.status).toBe(204);
   });
 });
