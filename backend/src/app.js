@@ -35,6 +35,7 @@ import {
   descreverDias,
 } from './dominio/notificacao.js';
 import { diaValido, resumirMes } from './dominio/relatorio.js';
+import { sugestoes } from './dominio/base.js';
 import { gerarPdf } from './dominio/pdf.js';
 import {
   descreverRegras,
@@ -117,7 +118,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.9.0',
+      versao: '0.10.0',
       horario: new Date().toISOString(),
     });
   });
@@ -305,6 +306,21 @@ export function criarApp() {
     try {
       const salvas = await carregarConfiguracoes();
       return res.json(descreverRegras(salvas));
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/regras/sugestoes', async (req, res) => {
+    try {
+      const [registros, salvas] = await Promise.all([
+        carregarRegistrosParaRegras(),
+        carregarConfiguracoes(),
+      ]);
+
+      const { limiares } = mesclarConfiguracoes(salvas);
+
+      return res.json(sugestoes({ noites: registros.sono, limiares }));
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
     }

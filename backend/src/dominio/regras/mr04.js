@@ -9,7 +9,7 @@ function inicioDoDia(data) {
   return new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate()));
 }
 
-function amplitudeCircular(minutos) {
+export function amplitudeCircular(minutos) {
   const ordenados = [...minutos].sort((a, b) => a - b);
 
   let maiorIntervalo = 0;

@@ -362,6 +362,41 @@
   .sinalizacao p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--tinta-2); }
   .sinalizacao p + p { margin-top: 5px; }
 
+  .padrao-pessoal {
+    background: var(--cartao);
+    border-radius: 14px;
+    padding: 13px 15px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    color: var(--tinta-2);
+    line-height: 1.45;
+  }
+  .padrao-pessoal b { color: var(--tinta); font-weight: 600; }
+
+  .sugestao {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--borda);
+  }
+  .sugestao span { flex: 1; min-width: 0; font-size: 13.5px; color: var(--tinta-2); }
+  .sugestao button {
+    border: 1px solid var(--azul);
+    background: transparent;
+    color: var(--azul);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  .sugestao button:hover { background: var(--azul); color: #fff; }
+  .sugestao button:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
   .remover {
     display: block;
     width: 100%;
@@ -975,6 +1010,7 @@
 
   <h2 class="titulo-secao">Regras de sinalização</h2>
   <p class="vazio" id="regrasAviso">Carregando…</p>
+  <div class="padrao-pessoal" id="padraoPessoal" hidden></div>
   <div id="listaRegras"></div>
   <p class="recado" id="recadoRegras"></p>
 
@@ -1603,6 +1639,7 @@ async function removerMedicamento(id, botao) {
 }
 
 let chaveDoServidor = null;
+let sugestoesCarregadas = { base: null, sugestoes: [] };
 
 function pushDisponivel() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -2037,8 +2074,49 @@ async function carregarRegras() {
     return;
   }
 
+  try {
+    const resposta = await fetch('/api/regras/sugestoes');
+    sugestoesCarregadas = resposta.ok ? await resposta.json() : { base: null, sugestoes: [] };
+  } catch (erro) {
+    sugestoesCarregadas = { base: null, sugestoes: [] };
+  }
+
   aviso.hidden = true;
   lista.innerHTML = regrasCarregadas.map(desenharRegra).join('');
+  mostrarPadraoPessoal();
+}
+
+function mostrarPadraoPessoal() {
+  const caixa = $('padraoPessoal');
+  const base = sugestoesCarregadas.base;
+
+  if (base === null) {
+    caixa.hidden = true;
+    return;
+  }
+
+  caixa.hidden = false;
+  caixa.innerHTML = 'Pelas suas <b>' + base.noites + '</b> últimas noites registradas, '
+    + 'você dorme <b>' + horasMinutos(base.duracaoMedianaMin) + '</b> na mediana, '
+    + 'e seu horário de deitar varia <b>' + horasMinutos(base.amplitudeDoHorarioMin)
+    + '</b>. Os limiares abaixo podem seguir esse padrão.';
+}
+
+function sugestaoDe(codigo) {
+  return sugestoesCarregadas.sugestoes.find((s) => s.codigo === codigo) || null;
+}
+
+async function usarSugestao(codigo) {
+  const sugestao = sugestaoDe(codigo);
+
+  if (sugestao === null) {
+    return;
+  }
+
+  const regra = regrasCarregadas.find((r) => r.codigo === codigo);
+
+  await salvarRegra({ ...regra, limiar: sugestao.limiar });
+  await carregarRegras();
 }
 
 function desenharRegra(regra) {
@@ -2060,7 +2138,26 @@ function desenharRegra(regra) {
     + '</div>'
     + '<p class="regra-texto">' + info.texto + '</p>'
     + '<div class="limiares">' + campos + '</div>'
+    + desenharSugestao(regra)
     + '</div>';
+}
+
+function desenharSugestao(regra) {
+  const sugestao = sugestaoDe(regra.codigo);
+
+  if (sugestao === null) {
+    return '';
+  }
+
+  const alvo = Object.entries(sugestao.limiar)
+    .filter(([chave, valor]) => regra.limiar[chave] !== valor)
+    .map(([chave, valor]) => (LIMIAR_TEXTO[chave] || chave).toLowerCase()
+      + ' de ' + regra.limiar[chave] + ' para ' + valor)
+    .join(' e ');
+
+  return '<div class="sugestao"><span>Pelo seu padrão, vale passar ' + alvo
+    + '.</span><button type="button" onclick="usarSugestao(\'' + regra.codigo
+    + '\')">Usar</button></div>';
 }
 
 $('listaRegras').addEventListener('click', (evento) => {
@@ -2182,6 +2279,7 @@ Object.assign(window, {
   removerMedicamento,
   marcarSinalizacoesLidas,
   alternarLembretes,
+  usarSugestao,
 });
 </script>
 

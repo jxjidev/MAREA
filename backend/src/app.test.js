@@ -535,3 +535,33 @@ describe('inscrição de lembretes', () => {
     expect(resposta.body.erro).toBeTypeOf('string');
   });
 });
+
+describe('sugestão de limiar a partir do padrão pessoal', () => {
+  const app = criarApp();
+
+  beforeAll(async () => {
+    await prisma.usuario.upsert({
+      where: { id: USUARIO_DEMO },
+      update: {},
+      create: { id: USUARIO_DEMO, email: 'demo@marea.app', senhaHash: 'teste' },
+    });
+  });
+
+  it('responde com base e lista de sugestões', async () => {
+    const resposta = await request(app).get('/api/regras/sugestoes');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toHaveProperty('base');
+    expect(Array.isArray(resposta.body.sugestoes)).toBe(true);
+  });
+
+  it('a sugestão de MR03 nunca afrouxa a regra', async () => {
+    const resposta = await request(app).get('/api/regras/sugestoes');
+
+    for (const sugestao of resposta.body.sugestoes) {
+      expect(sugestao.codigo).toBe('MR03');
+      expect(sugestao.limiar.horas).toBeGreaterThanOrEqual(6);
+      expect(sugestao.limiar.horas).toBeLessThanOrEqual(9);
+    }
+  });
+});

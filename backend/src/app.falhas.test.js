@@ -267,3 +267,12 @@ describe('inscrição de lembretes com o banco de dados indisponível', () => {
     expect(resposta.status).toBe(400);
   });
 });
+
+describe('sugestão de limiar com o banco de dados indisponível', () => {
+  it('GET /api/regras/sugestoes responde 500', async () => {
+    const resposta = await request(app).get('/api/regras/sugestoes');
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+});
