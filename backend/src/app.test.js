@@ -250,8 +250,10 @@ describe('remoção de registros', () => {
   });
 
   it('remove um registro de sono e devolve 204', async () => {
-    await request(app).post('/api/sono')
+    const criacao = await request(app).post('/api/sono')
       .send({ dataReferencia: DIA, horaDormir: '23:00', horaAcordar: '07:00' });
+
+    expect(criacao.status).toBe(201);
 
     const remocao = await request(app).delete(`/api/sono/${DIA}`);
     expect(remocao.status).toBe(204);
@@ -261,8 +263,10 @@ describe('remoção de registros', () => {
   });
 
   it('remover duas vezes responde 404 na segunda', async () => {
-    await request(app).post('/api/hidratacao')
+    const criacao = await request(app).post('/api/hidratacao')
       .send({ dataReferencia: DIA, quantidadeMl: 500 });
+
+    expect(criacao.status).toBe(201);
 
     expect((await request(app).delete(`/api/hidratacao/${DIA}`)).status).toBe(204);
 
@@ -272,7 +276,10 @@ describe('remoção de registros', () => {
   });
 
   it('remove um registro de humor', async () => {
-    await request(app).post('/api/humor').send({ dataReferencia: DIA, nivel: 3 });
+    const criacao = await request(app).post('/api/humor')
+      .send({ dataReferencia: DIA, nivel: 3 });
+
+    expect(criacao.status).toBe(201);
 
     expect((await request(app).delete(`/api/humor/${DIA}`)).status).toBe(204);
   });
@@ -288,10 +295,14 @@ describe('remoção de registros', () => {
     const criado = await request(app).post('/api/medicamentos')
       .send({ nome: 'Teste de remoção', dose: '10 mg', horarioPrevisto: '23:59' });
 
+    expect(criado.status).toBe(201);
+
     const id = criado.body.id;
 
-    await request(app).post('/api/medicacao')
+    const dose = await request(app).post('/api/medicacao')
       .send({ dataReferencia: DIA, medicamentoId: id, tomado: true });
+
+    expect(dose.status).toBe(201);
 
     expect((await request(app).delete(`/api/medicamentos/${id}`)).status).toBe(204);
 
