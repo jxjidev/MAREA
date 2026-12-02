@@ -668,10 +668,10 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF02 | Implementado | |
 | RF03 | Implementado | |
 | RF04 | Implementado | Escala ordinal de cinco pontos (RN04) |
-| RF05 | Parcial | Novo registro na mesma data substitui o anterior, atendendo à edição. A remoção de registro e a exclusão de medicamento não foram implementadas |
-| RF06 | Parcial | Histórico e gráfico implementados apenas para sono; sem filtro por período |
-| RF07 | Não implementado | |
-| RF08 | Parcial | O motor avalia as seis regras e devolve as sinalizações à interface. A persistência em `notificacao` e a notificação fora da aplicação não foram implementadas |
+| RF05 | Implementado | Novo registro na mesma data substitui o anterior, atendendo à edição. A remoção usa `DELETE /api/sono/:dia`, `/api/hidratacao/:dia` e `/api/humor/:dia`. `DELETE /api/medicamentos/:id` desativa o medicamento em vez de apagá-lo, preservando os registros de dose de que a aderência do relatório mensal depende |
+| RF06 | Implementado | A tela de histórico apresenta sono, hidratação, humor e aderência à medicação, com filtro de 7, 14 e 30 dias. Dia sem registro é omitido do gráfico, e não tratado como zero |
+| RF07 | Implementado | As quatro variáveis são apresentadas no mesmo intervalo de tempo e na mesma janela de dias, uma abaixo da outra |
+| RF08 | Parcial | O motor avalia as seis regras, devolve as sinalizações à interface e as persiste em `notificacao`, uma linha por regra por dia, com histórico em `GET /api/notificacoes`. A persistência ocorre na avaliação, que é disparada pela leitura de `GET /api/alertas`, por não existir agendador próprio; isso se resolve com o RF10. A notificação fora da aplicação depende do RF10 |
 | RF09 | Implementado | `GET /api/regras` e `PUT /api/regras/:codigo`. O limiar de cada regra é validado no intervalo de 1 a 365 e persistido em `configuracao_regra`; a regra também pode ser desativada |
 | RF10 | Não implementado | |
 | RF11 | Implementado | `GET /api/relatorio/:mes` consolida sono, hidratação, humor e aderência à medicação do mês. O resumo é calculado sob demanda a partir dos registros; a tabela `relatorio_mensal` permanece criada e não utilizada como cache |
@@ -713,15 +713,15 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 184 testes |
-| K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js` |
-| K3: Tempo de resposta da API (p95) | < 300 ms | Não aferido; observabilidade não implementada (RNF11) |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 250 testes |
+| K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js`, em 59 testes |
+| K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
 | K4: Tempo para concluir um registro | < 30 s | Não aferido |
 | K5: Interações por registro | ≤ 3 | Atendido no fluxo implementado |
 | K6: Registro offline | 100% | Não atendido; ver §9.3 |
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
 | K8: Issues críticas na análise estática | 0 | Atendido |
-| K9: Disponibilidade | ≥ 99% | Não aferido; monitoramento não implementado |
+| K9: Disponibilidade | ≥ 99% | Não aferido. A aferição exige observador externo, porque um verificador hospedado na própria instância não registra a indisponibilidade dela |
 | K10: SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
 
 ### 9.5 Requisitos não funcionais pendentes
@@ -730,17 +730,15 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 |---|---|
 | RNF03 | Consulta offline limitada à casca da aplicação; ver §9.3 |
 | RNF05 | Autenticação não implementada; a aplicação opera com usuário único de demonstração |
-| RNF11 | Observabilidade não implementada |
 
 ### 9.6 Próximas etapas, por ordem de dependência
 
 1. Autenticação e contas de usuário (RNF05, RF16), que precede qualquer
    funcionalidade dependente de titularidade dos dados.
 2. Lembretes de medicação via Web Push (RF10), que completa o segundo fluxo de
-   negócio.
-3. Histórico comparativo das quatro variáveis com filtro de período (RF06, RF07).
+   negócio e dá à avaliação das regras um gatilho próprio.
+3. Monitoramento externo de disponibilidade (K9).
 4. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
-5. Observabilidade e monitoramento de disponibilidade (RNF11, K3, K9).
 
 ---
 
