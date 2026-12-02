@@ -723,8 +723,8 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos e funções em 250 testes |
-| K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos e funções em `public/app/calculos.js`, em 59 testes |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 321 testes, distribuídos em 20 arquivos |
+| K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos, funções e instruções em `public/app/calculos.js`, em 63 testes |
 | K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
 | K4: Tempo para concluir um registro | < 30 s | Não aferido |
 | K5: Interações por registro | ≤ 3 | Atendido no fluxo implementado |
