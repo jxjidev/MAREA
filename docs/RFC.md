@@ -442,7 +442,21 @@ assinalada como dependente para não sugerir funcionalidade existente.
 
 ### 4.4 Feedback Inicial de Usuários
 
-`[A DEFINIR: coletar após os mockups, junto ao parceiro externo]`
+Não houve coleta de feedback de usuários até o fechamento desta versão.
+
+O instrumento de coleta está definido e pronto no Apêndice C: o System
+Usability Scale de dez itens, na forma em que seria aplicado, acompanhado das
+perguntas abertas de contexto. É esse o instrumento previsto na §3 para aferir
+os indicadores K4, K5 e K10.
+
+A ausência de coleta decorre do prazo de entrega, que não deixou janela para
+recrutamento, aplicação e apuração. Em consequência, o K10 permanece declarado
+como não aferido na §9.4, e as personas da §2.1 permanecem declaradas como
+hipóteses de trabalho, e não como perfis validados por pesquisa.
+
+A aplicação do instrumento é o primeiro item de continuidade do trabalho.
+Nenhum dado de usabilidade foi estimado ou substituído por aproximação: onde
+não houve medição, a RFC registra que não houve.
 
 ---
 
@@ -732,7 +746,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
 | K8: Issues críticas na análise estática | 0 | Atendido |
 | K9: Disponibilidade | ≥ 99% | Não aferido. A aferição exige observador externo, porque um verificador hospedado na própria instância não registra a indisponibilidade dela |
-| K10: SUS | ≥ 68 | Não aferido; teste de usabilidade não realizado |
+| K10: SUS | ≥ 68 | Não aferido; o teste de usabilidade não foi realizado. O instrumento de coleta está pronto no Apêndice C e a justificativa está na §4.4 |
 
 ### 9.5 Requisitos não funcionais pendentes
 
