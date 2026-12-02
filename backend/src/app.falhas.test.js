@@ -26,10 +26,14 @@ vi.mock('./dados/registros.js', () => {
     removerHidratacao: falha,
     removerHumor: falha,
     desativarMedicamento: falha,
+    codigosNotificadosHoje: falha,
+    gravarNotificacoes: falha,
+    listarNotificacoes: falha,
+    marcarNotificacoesLidas: falha,
   };
 });
 
-const { criarApp, tratadorDeErro } = await import('./app.js');
+const { anotarSinalizacoes, criarApp, tratadorDeErro } = await import('./app.js');
 
 const app = criarApp();
 
@@ -196,5 +200,24 @@ describe('remoção de registro com o banco de dados indisponível', () => {
 
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toBeTypeOf('string');
+  });
+});
+
+describe('histórico de sinalizações com o banco de dados indisponível', () => {
+  it('GET /api/notificacoes responde 500', async () => {
+    const resposta = await request(app).get('/api/notificacoes');
+
+    expect(resposta.status).toBe(500);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+
+  it('POST /api/notificacoes/lidas responde 500', async () => {
+    const resposta = await request(app).post('/api/notificacoes/lidas');
+
+    expect(resposta.status).toBe(500);
+  });
+
+  it('a falha ao anotar não derruba a avaliação das regras', async () => {
+    await expect(anotarSinalizacoes(['MR03'])).resolves.toBe(0);
   });
 });

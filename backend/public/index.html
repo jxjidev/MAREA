@@ -337,6 +337,31 @@
   .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
   .onda-dados svg { display: block; width: 100%; height: auto; }
 
+  .sinalizacao {
+    background: var(--cartao);
+    border-radius: 14px;
+    padding: 13px 15px;
+    margin-bottom: 10px;
+  }
+  .sinalizacao .quando {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .sinalizacao .dia { font-size: 14.5px; font-weight: 600; }
+  .sinalizacao .nova {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aviso);
+    background: var(--aviso-fundo);
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+  .sinalizacao p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--tinta-2); }
+  .sinalizacao p + p { margin-top: 5px; }
+
   .remover {
     display: block;
     width: 100%;
@@ -941,6 +966,13 @@
     <p class="tipo">O login entra na próxima etapa do projeto.</p>
   </div>
 
+  <h2 class="titulo-secao">Sinalizações recentes</h2>
+  <p class="vazio" id="semSinalizacoes" hidden>Nenhuma sinalização registrada ainda.</p>
+  <div id="listaSinalizacoes"></div>
+  <button type="button" class="secundario" id="marcarLidas" hidden
+          onclick="marcarSinalizacoesLidas()">Marcar como lidas</button>
+  <p class="recado" id="recadoSinalizacoes"></p>
+
   <h2 class="titulo-secao">Regras de sinalização</h2>
   <p class="vazio" id="regrasAviso">Carregando…</p>
   <div id="listaRegras"></div>
@@ -1098,7 +1130,10 @@ function abrir(destino) {
     carregarComparativo();
   }
   if (destino === 'telaMedicacao') carregarRemedios();
-  if (destino === 'telaPerfil') carregarRegras();
+  if (destino === 'telaPerfil') {
+    carregarRegras();
+    carregarSinalizacoes();
+  }
 }
 
 function preverSono() {
@@ -1553,6 +1588,65 @@ async function removerMedicamento(id, botao) {
   aviso.textContent = dados.erro || 'Não foi possível remover.';
 }
 
+async function carregarSinalizacoes() {
+  const alvo = $('listaSinalizacoes');
+  const vazio = $('semSinalizacoes');
+  const botao = $('marcarLidas');
+
+  $('recadoSinalizacoes').textContent = '';
+  $('recadoSinalizacoes').className = 'recado';
+
+  let historico;
+  try {
+    const resposta = await fetch('/api/notificacoes');
+    if (!resposta.ok) throw new Error('nao foi possivel carregar');
+    historico = await resposta.json();
+  } catch (erro) {
+    alvo.innerHTML = '';
+    vazio.hidden = true;
+    botao.hidden = true;
+    olharRede();
+    return;
+  }
+
+  if (historico.dias.length === 0) {
+    alvo.innerHTML = '';
+    vazio.hidden = false;
+    botao.hidden = true;
+    return;
+  }
+
+  vazio.hidden = true;
+  botao.hidden = historico.naoLidas === 0;
+
+  alvo.innerHTML = historico.dias.map((grupo) => {
+    const mensagens = grupo.mensagens
+      .map((texto) => '<p>' + texto + '</p>')
+      .join('');
+
+    const selo = grupo.naoLidas > 0 ? '<span class="nova">novo</span>' : '';
+
+    return '<div class="sinalizacao">'
+      + '<div class="quando"><span class="dia">' + diaMes(grupo.dia) + '</span>'
+      + selo + '</div>' + mensagens + '</div>';
+  }).join('');
+}
+
+async function marcarSinalizacoesLidas() {
+  const aviso = $('recadoSinalizacoes');
+
+  try {
+    const resposta = await fetch('/api/notificacoes/lidas', { method: 'POST' });
+    if (!resposta.ok) throw new Error('nao foi possivel marcar');
+  } catch (erro) {
+    aviso.className = 'recado falha';
+    aviso.textContent = 'Não foi possível marcar como lidas.';
+    return;
+  }
+
+  await carregarSinalizacoes();
+}
+
 function ligarRemocao() {
   for (const variavel of Object.keys(REMOCAO)) {
     $(REMOCAO[variavel].campo).addEventListener('change', () => mostrarRemocao(variavel));
@@ -1970,6 +2064,7 @@ Object.assign(window, {
   baixarRelatorio,
   removerRegistro,
   removerMedicamento,
+  marcarSinalizacoesLidas,
 });
 </script>
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
-import { criarApp } from './app.js';
+import { anotarSinalizacoes, criarApp } from './app.js';
 import { prisma } from './dados/prisma.js';
 import { USUARIO_DEMO } from './dados/registros.js';
 
@@ -314,5 +314,85 @@ describe('remoção de registros', () => {
     expect((await request(app).delete(`/api/medicamentos/${id}`)).status).toBe(404);
 
     await prisma.medicamento.delete({ where: { id } });
+  });
+});
+
+describe('histórico de sinalizações', () => {
+  const app = criarApp();
+
+  beforeAll(async () => {
+    await prisma.usuario.upsert({
+      where: { id: USUARIO_DEMO },
+      update: {},
+      create: { id: USUARIO_DEMO, email: 'demo@marea.app', senhaHash: 'teste' },
+    });
+    await prisma.notificacao.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+  });
+
+  it('grava uma linha por regra por dia, por mais que seja chamado', async () => {
+    expect(await anotarSinalizacoes(['MR03', 'MR04'])).toBe(2);
+    expect(await anotarSinalizacoes(['MR03', 'MR04'])).toBe(0);
+    expect(await anotarSinalizacoes(['MR03', 'MR01'])).toBe(1);
+
+    const total = await prisma.notificacao.count({ where: { usuarioId: USUARIO_DEMO } });
+    expect(total).toBe(3);
+  });
+
+  it('não grava nada quando nenhuma regra dispara', async () => {
+    expect(await anotarSinalizacoes([])).toBe(0);
+  });
+
+  it('lista o histórico agrupado por dia com a contagem de não lidas', async () => {
+    const resposta = await request(app).get('/api/notificacoes');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.naoLidas).toBe(3);
+    expect(resposta.body.dias).toHaveLength(1);
+    expect(resposta.body.dias[0].codigos.sort()).toEqual(['MR01', 'MR03', 'MR04']);
+  });
+
+  it('marca todas as sinalizações como lidas', async () => {
+    const marcadas = await request(app).post('/api/notificacoes/lidas');
+
+    expect(marcadas.status).toBe(200);
+    expect(marcadas.body.marcadas).toBe(3);
+
+    const depois = await request(app).get('/api/notificacoes');
+    expect(depois.body.naoLidas).toBe(0);
+
+    const denovo = await request(app).post('/api/notificacoes/lidas');
+    expect(denovo.body.marcadas).toBe(0);
+  });
+
+  function diaAtras(atras) {
+    const data = new Date();
+    data.setDate(data.getDate() - atras);
+    const ajustada = new Date(data.getTime() - data.getTimezoneOffset() * 60000);
+    return ajustada.toISOString().slice(0, 10);
+  }
+
+  it('a avaliação das regras alimenta o histórico', async () => {
+    const noites = [0, 1, 2, 3].map(diaAtras);
+
+    for (const dia of noites) {
+      await request(app).post('/api/sono')
+        .send({ dataReferencia: dia, horaDormir: '02:00', horaAcordar: '05:00' });
+    }
+
+    await prisma.notificacao.deleteMany({ where: { usuarioId: USUARIO_DEMO } });
+
+    const alertas = await request(app).get('/api/alertas');
+    expect(alertas.status).toBe(200);
+    expect(alertas.body.length).toBeGreaterThan(0);
+    expect(alertas.body.map((a) => a.codigo)).toContain('MR03');
+
+    const historico = await request(app).get('/api/notificacoes');
+    const gravadas = historico.body.dias.flatMap((d) => d.codigos);
+
+    expect(gravadas.sort()).toEqual(alertas.body.map((a) => a.codigo).sort());
+
+    for (const dia of noites) {
+      await request(app).delete(`/api/sono/${dia}`);
+    }
   });
 });

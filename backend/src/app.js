@@ -18,8 +18,19 @@ import {
   removerHidratacao,
   removerHumor,
   desativarMedicamento,
+  codigosNotificadosHoje,
+  gravarNotificacoes,
+  listarNotificacoes,
+  marcarNotificacoesLidas,
 } from './dados/registros.js';
-import { avaliarRegras } from './dominio/motor.js';
+import { MENSAGENS, avaliarRegras } from './dominio/motor.js';
+import {
+  LIMITE_HISTORICO,
+  aRegistrar,
+  agruparPorDia,
+  contarNaoLidas,
+  descreverDias,
+} from './dominio/notificacao.js';
 import { diaValido, resumirMes } from './dominio/relatorio.js';
 import { gerarPdf } from './dominio/pdf.js';
 import {
@@ -27,6 +38,15 @@ import {
   limiarValido,
   mesclarConfiguracoes,
 } from './dominio/configuracao.js';
+
+export async function anotarSinalizacoes(codigos) {
+  try {
+    const jaHoje = await codigosNotificadosHoje();
+    return await gravarNotificacoes(aRegistrar(codigos, jaHoje));
+  } catch (erro) {
+    return 0;
+  }
+}
 
 export function rotaDeRemocao(app, caminho, remover) {
   app.delete(caminho, async (req, res) => {
@@ -76,7 +96,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.6.0',
+      versao: '0.7.0',
       horario: new Date().toISOString(),
     });
   });
@@ -180,7 +200,32 @@ export function criarApp() {
       ]);
       const { limiares, desligadas } = mesclarConfiguracoes(salvas);
       const alertas = avaliarRegras({ registros, hoje: new Date(), limiares, desligadas });
+
+      await anotarSinalizacoes(alertas.map((alerta) => alerta.codigo));
+
       return res.json(alertas);
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/notificacoes', async (req, res) => {
+    try {
+      const notificacoes = await listarNotificacoes(LIMITE_HISTORICO);
+
+      return res.json({
+        naoLidas: contarNaoLidas(notificacoes),
+        dias: descreverDias(agruparPorDia(notificacoes), MENSAGENS),
+      });
+    } catch (erro) {
+      return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.post('/api/notificacoes/lidas', async (req, res) => {
+    try {
+      const marcadas = await marcarNotificacoesLidas();
+      return res.json({ marcadas });
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
     }

@@ -236,3 +236,44 @@ export async function desativarMedicamento(id) {
   });
   return count;
 }
+
+export async function codigosNotificadosHoje(agora = new Date()) {
+  const inicio = new Date(Date.UTC(
+    agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
+
+  const registros = await prisma.notificacao.findMany({
+    where: { usuarioId: USUARIO_DEMO, geradaEm: { gte: inicio } },
+    select: { regraCodigo: true },
+  });
+
+  return registros.map((registro) => registro.regraCodigo);
+}
+
+export async function gravarNotificacoes(codigos) {
+  if (codigos.length === 0) {
+    return 0;
+  }
+
+  const { count } = await prisma.notificacao.createMany({
+    data: codigos.map((regraCodigo) => ({ usuarioId: USUARIO_DEMO, regraCodigo })),
+  });
+
+  return count;
+}
+
+export async function listarNotificacoes(limite) {
+  return prisma.notificacao.findMany({
+    where: { usuarioId: USUARIO_DEMO },
+    orderBy: { geradaEm: 'desc' },
+    take: limite,
+  });
+}
+
+export async function marcarNotificacoesLidas() {
+  const { count } = await prisma.notificacao.updateMany({
+    where: { usuarioId: USUARIO_DEMO, lida: false },
+    data: { lida: true },
+  });
+
+  return count;
+}

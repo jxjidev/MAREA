@@ -14,7 +14,7 @@ export const LIMIARES_PADRAO = {
   MR06: { alternancias: 2 },
 };
 
-const MENSAGENS = {
+export const MENSAGENS = {
   MR01: 'Faz alguns dias que você não registra nada por aqui.',
   MR02: 'A medicação aparece como não tomada há alguns dias seguidos.',
   MR03: 'Suas últimas noites tiveram menos sono que o habitual.',
