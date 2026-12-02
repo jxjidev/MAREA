@@ -337,6 +337,43 @@
   .onda-dados { background: var(--cartao); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
   .onda-dados svg { display: block; width: 100%; height: auto; }
 
+  .remover {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--borda);
+    background: transparent;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--tinta-2);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .remover:hover { border-color: var(--erro); color: var(--erro); }
+  .remover[data-armado="true"] {
+    border-color: var(--erro);
+    color: var(--erro);
+    background: var(--falta-fundo);
+    font-weight: 600;
+  }
+  .remover:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
+  .remedio .tirar {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--tinta-3);
+    cursor: pointer;
+    padding: 4px 0 4px 6px;
+    transition: color .15s;
+  }
+  .remedio .tirar:hover { color: var(--erro); }
+  .remedio .tirar[data-armado="true"] { color: var(--erro); font-weight: 600; }
+  .remedio .tirar:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
+
   .periodos { display: flex; gap: 9px; margin-bottom: 18px; }
   .periodos button {
     flex: 1;
@@ -724,6 +761,8 @@
     <button type="button" data-ml="0">Zerar</button>
   </div>
   <button class="salvar" onclick="salvarAgua()">Salvar</button>
+  <button type="button" class="remover" id="removerAgua" hidden
+          onclick="removerRegistro('agua')">Remover este registro</button>
   <p class="recado" id="recadoAgua"></p>
 
 </section>
@@ -768,6 +807,8 @@
     </div>
   </div>
   <button class="salvar" onclick="salvarSono()">Salvar</button>
+  <button type="button" class="remover" id="removerSono" hidden
+          onclick="removerRegistro('sono')">Remover este registro</button>
   <p class="recado" id="recadoSono"></p>
 
 </section>
@@ -801,6 +842,8 @@
     <input type="date" id="humorData">
   </div>
   <button class="salvar" onclick="salvarHumor()">Salvar</button>
+  <button type="button" class="remover" id="removerHumor" hidden
+          onclick="removerRegistro('humor')">Remover este registro</button>
   <p class="recado" id="recadoHumor"></p>
 
 </section>
@@ -1047,6 +1090,9 @@ function abrir(destino) {
   window.scrollTo(0, 0);
 
   if (destino === 'telaSono' || destino === 'telaHistorico') carregarSono();
+  if (destino === 'telaSono') recarregarRegistros('sono');
+  if (destino === 'telaAgua') recarregarRegistros('agua');
+  if (destino === 'telaHumor') recarregarRegistros('humor');
   if (destino === 'telaHistorico') {
     carregarResumo();
     carregarComparativo();
@@ -1146,21 +1192,26 @@ async function salvarSono() {
     horaDormir: $('sonoDormir').value,
     horaAcordar: $('sonoAcordar').value,
   }, 'recadoSono');
-  if (certo) carregarSono();
+  if (certo) {
+    carregarSono();
+    recarregarRegistros('sono');
+  }
 }
 
-function salvarHumor() {
-  enviar('humor', {
+async function salvarHumor() {
+  const certo = await enviar('humor', {
     dataReferencia: $('humorData').value,
     nivel: humorEscolhido,
   }, 'recadoHumor');
+  if (certo) recarregarRegistros('humor');
 }
 
-function salvarAgua() {
-  enviar('hidratacao', {
+async function salvarAgua() {
+  const certo = await enviar('hidratacao', {
     dataReferencia: $('aguaData').value,
     quantidadeMl: Number($('aguaMl').value),
   }, 'recadoAgua');
+  if (certo) recarregarRegistros('agua');
 }
 
 async function salvarMedicamento() {
@@ -1385,6 +1436,127 @@ function desenharMare(registros, legenda) {
   $('grafInicio').textContent = diaMes(String(registros[0].dataReferencia).slice(0, 10));
   $('grafFim').textContent =
     diaMes(String(registros[registros.length - 1].dataReferencia).slice(0, 10));
+}
+
+const REMOCAO = {
+  sono: { campo: 'sonoData', botao: 'removerSono', recado: 'recadoSono', rota: 'sono' },
+  agua: { campo: 'aguaData', botao: 'removerAgua', recado: 'recadoAgua', rota: 'hidratacao' },
+  humor: { campo: 'humorData', botao: 'removerHumor', recado: 'recadoHumor', rota: 'humor' },
+};
+
+const TEXTO_REMOVER = 'Remover este registro';
+
+const registrosConhecidos = { sono: [], agua: [], humor: [] };
+
+function desarmar(botao, texto) {
+  clearTimeout(Number(botao.dataset.relogio));
+  botao.dataset.armado = 'false';
+  botao.textContent = texto;
+}
+
+function armar(botao, textoArmado, textoNormal) {
+  clearTimeout(Number(botao.dataset.relogio));
+  botao.dataset.armado = 'true';
+  botao.textContent = textoArmado;
+  botao.dataset.relogio = String(setTimeout(() => desarmar(botao, textoNormal), 4000));
+}
+
+function mostrarRemocao(variavel) {
+  const dia = $(REMOCAO[variavel].campo).value;
+  const botao = $(REMOCAO[variavel].botao);
+
+  const existe = Boolean(dia) && registrosConhecidos[variavel].some(
+    (registro) => String(registro.dataReferencia).startsWith(dia));
+
+  botao.hidden = !existe;
+
+  if (!existe) {
+    desarmar(botao, TEXTO_REMOVER);
+  }
+}
+
+async function recarregarRegistros(variavel) {
+  registrosConhecidos[variavel] = await fetch('/api/' + REMOCAO[variavel].rota)
+    .then((r) => r.json()).catch(() => []);
+
+  mostrarRemocao(variavel);
+}
+
+async function removerRegistro(variavel) {
+  const { campo, botao, recado, rota } = REMOCAO[variavel];
+  const alvo = $(botao);
+
+  if (alvo.dataset.armado !== 'true') {
+    armar(alvo, 'Confirmar remoção', TEXTO_REMOVER);
+    return;
+  }
+
+  desarmar(alvo, TEXTO_REMOVER);
+
+  const aviso = $(recado);
+  const dia = $(campo).value;
+
+  let resposta;
+  try {
+    resposta = await fetch('/api/' + rota + '/' + dia, { method: 'DELETE' });
+  } catch (erro) {
+    olharRede();
+    aviso.className = 'recado falha';
+    aviso.textContent = 'Sem conexão. O registro não foi removido.';
+    return;
+  }
+
+  if (resposta.status === 204) {
+    aviso.className = 'recado ok';
+    aviso.textContent = 'Registro removido.';
+    await recarregarRegistros(variavel);
+    atualizarInicio();
+    if (variavel === 'sono') carregarSono();
+    return;
+  }
+
+  const dados = await resposta.json().catch(() => ({}));
+  aviso.className = 'recado falha';
+  aviso.textContent = dados.erro || 'Não foi possível remover.';
+}
+
+async function removerMedicamento(id, botao) {
+  if (botao.dataset.armado !== 'true') {
+    armar(botao, 'Confirmar', 'Remover');
+    return;
+  }
+
+  desarmar(botao, 'Remover');
+
+  const aviso = $('recadoMed');
+
+  let resposta;
+  try {
+    resposta = await fetch('/api/medicamentos/' + id, { method: 'DELETE' });
+  } catch (erro) {
+    olharRede();
+    aviso.className = 'recado falha';
+    aviso.textContent = 'Sem conexão. O medicamento não foi removido.';
+    return;
+  }
+
+  if (resposta.status === 204) {
+    aviso.className = 'recado ok';
+    aviso.textContent = 'Medicamento removido. O histórico de doses foi mantido.';
+    await carregarRemedios();
+    atualizarInicio();
+    return;
+  }
+
+  const dados = await resposta.json().catch(() => ({}));
+  aviso.className = 'recado falha';
+  aviso.textContent = dados.erro || 'Não foi possível remover.';
+}
+
+function ligarRemocao() {
+  for (const variavel of Object.keys(REMOCAO)) {
+    $(REMOCAO[variavel].campo).addEventListener('change', () => mostrarRemocao(variavel));
+  }
 }
 
 let periodoAtual = PERIODO_PADRAO;
@@ -1764,6 +1936,8 @@ async function carregarRemedios() {
         '<svg class="icone" viewBox="0 0 24 24"><use href="#i-capsula"/></svg>' +
         '<span class="nome">' + m.nome + '</span>' +
         '<span class="hora">' + detalhe + '</span>' +
+        '<button type="button" class="tirar" onclick="removerMedicamento(\'' +
+          m.id + '\', this)">Remover</button>' +
       '</div>' +
       '<div class="dupla">' +
         '<button type="button" class="sim" aria-pressed="' + sim +
@@ -1783,6 +1957,7 @@ if ('serviceWorker' in navigator) {
 }
 
 montarPeriodos();
+ligarRemocao();
 atualizarInicio();
 
 Object.assign(window, {
@@ -1793,6 +1968,8 @@ Object.assign(window, {
   salvarMedicamento,
   marcar,
   baixarRelatorio,
+  removerRegistro,
+  removerMedicamento,
 });
 </script>
 
