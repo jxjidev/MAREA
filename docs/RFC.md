@@ -671,9 +671,9 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF05 | Implementado | Novo registro na mesma data substitui o anterior, atendendo à edição. A remoção usa `DELETE /api/sono/:dia`, `/api/hidratacao/:dia` e `/api/humor/:dia`. `DELETE /api/medicamentos/:id` desativa o medicamento em vez de apagá-lo, preservando os registros de dose de que a aderência do relatório mensal depende |
 | RF06 | Implementado | A tela de histórico apresenta sono, hidratação, humor e aderência à medicação, com filtro de 7, 14 e 30 dias. Dia sem registro é omitido do gráfico, e não tratado como zero |
 | RF07 | Implementado | As quatro variáveis são apresentadas no mesmo intervalo de tempo e na mesma janela de dias, uma abaixo da outra |
-| RF08 | Parcial | O motor avalia as seis regras, devolve as sinalizações à interface e as persiste em `notificacao`, uma linha por regra por dia, com histórico em `GET /api/notificacoes`. A persistência ocorre na avaliação, que é disparada pela leitura de `GET /api/alertas`, por não existir agendador próprio; isso se resolve com o RF10. A notificação fora da aplicação depende do RF10 |
+| RF08 | Parcial | O motor avalia as seis regras, devolve as sinalizações à interface e as persiste em `notificacao`, uma linha por regra por dia, com histórico em `GET /api/notificacoes`. A avaliação continua sendo disparada pela leitura de `GET /api/alertas`: o agendador criado junto com o RF10 ainda não a executa. As sinalizações são apresentadas dentro da aplicação; notificá-las fora dela por push não foi implementado, ainda que a infraestrutura de envio já exista |
 | RF09 | Implementado | `GET /api/regras` e `PUT /api/regras/:codigo`. O limiar de cada regra é validado no intervalo de 1 a 365 e persistido em `configuracao_regra`; a regra também pode ser desativada. Como extensão, `GET /api/regras/sugestoes` calcula a base de sono do próprio usuário e sugere um limiar para a MR03, mantendo com o usuário a decisão de aplicar |
-| RF10 | Não implementado | |
+| RF10 | Implementado | Lembretes de medicação por Web Push. `GET /api/push/chave`, `POST /api/push/inscricao` e `DELETE /api/push/inscricao` guardam a inscrição do navegador em `inscricao_push`. Um agendador no processo verifica a cada 15 minutos quais doses previstas ainda não foram registradas e envia a notificação; a janela do lembrete é igual ao intervalo do agendador, de modo que sai um lembrete por dose por dia. Inscrição que o navegador já não reconhece é descartada. No iOS exige a aplicação instalada na tela inicial |
 | RF11 | Implementado | `GET /api/relatorio/:mes` consolida sono, hidratação, humor e aderência à medicação do mês. O resumo é calculado sob demanda a partir dos registros; a tabela `relatorio_mensal` permanece criada e não utilizada como cache |
 | RF12 | Implementado | `GET /api/relatorio/:mes/pdf` gera o arquivo com pdfkit, com gráficos vetoriais de sono e de humor |
 | RF13 | Não implementado | Ver §9.3 |
@@ -696,7 +696,7 @@ que o limiar de população é o pertinente.
 | Fluxo | Casos de uso | Situação |
 |---|---|---|
 | Registro diário | UC01–UC04 | Completo |
-| Notificação inteligente | UC06–UC07 | UC06 implementado; UC07 parcial: a configuração de limiares está implementada, os lembretes de medicação (RF10) não |
+| Notificação inteligente | UC06–UC07 | Completo. O UC07 é atendido pela configuração de limiares (RF09) e pelos lembretes por push (RF10). As sinalizações do motor seguem apresentadas apenas dentro da aplicação, conforme registrado no RF08 |
 | Relatório mensal | UC05, UC08 | Completo |
 
 ### 9.3 Desvio em relação ao RF13 e ao RNF03
@@ -745,8 +745,9 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 1. Autenticação e contas de usuário (RNF05, RF16), que precede qualquer
    funcionalidade dependente de titularidade dos dados.
-2. Lembretes de medicação via Web Push (RF10), que completa o segundo fluxo de
-   negócio e dá à avaliação das regras um gatilho próprio.
+2. Notificação das sinalizações do motor fora da aplicação, reusando o envio já
+   implementado no RF10, e avaliação das regras pelo próprio agendador em vez de
+   pela leitura de `GET /api/alertas`. Completa o RF08.
 3. Monitoramento externo de disponibilidade (K9).
 4. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
 
