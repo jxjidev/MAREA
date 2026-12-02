@@ -761,4 +761,21 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 ### Apêndice C: Instrumentos de pesquisa
 
-`[A DEFINIR: questionário aplicado aos usuários e roteiro de entrevista com o parceiro externo]`
+**Teste de usabilidade.** O instrumento está em `docs/pesquisa/` e é composto por
+duas peças.
+
+- [Roteiro de teste de usabilidade](pesquisa/roteiro-teste-usabilidade.md)
+- [Planilha de apuração](pesquisa/apuracao-sus.xlsx)
+
+O roteiro define oito tarefas com critério de sucesso objetivo, o texto de
+consentimento lido ao participante e a orientação explícita de usar valores
+inventados durante a sessão, de modo que nenhuma informação real de sono, humor
+ou medicação de terceiros seja coletada. A planilha calcula o escore do System
+Usability Scale e consolida os indicadores K4, K5 e K10.
+
+O protocolo prevê cinco participantes, patamar a partir do qual o SUS produz
+média utilizável e um teste de usabilidade revela a maior parte dos problemas de
+interface. Esse número indica, mas não mede com precisão estatística, e o
+resultado deve ser registrado na §9.4 acompanhado do número de participantes.
+
+**Roteiro de entrevista com o parceiro externo.** `[A DEFINIR]`
