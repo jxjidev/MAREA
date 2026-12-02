@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import request from 'supertest';
 import { anotarSinalizacoes, criarApp } from './app.js';
 import { prisma } from './dados/prisma.js';
@@ -451,5 +451,87 @@ describe('métricas de observabilidade', () => {
 
     expect(resposta.body.ligadoHaSegundos).toBeGreaterThanOrEqual(0);
     expect(Number.isInteger(resposta.body.ligadoHaSegundos)).toBe(true);
+  });
+});
+
+describe('inscrição de lembretes', () => {
+  const app = criarApp();
+  const ENDPOINT = 'https://push.exemplo/teste-de-inscricao';
+  const ASSINATURA = { endpoint: ENDPOINT, keys: { p256dh: 'chave', auth: 'segredo' } };
+
+  beforeAll(async () => {
+    await prisma.usuario.upsert({
+      where: { id: USUARIO_DEMO },
+      update: {},
+      create: { id: USUARIO_DEMO, email: 'demo@marea.app', senhaHash: 'teste' },
+    });
+    await prisma.inscricaoPush.deleteMany({ where: { endpoint: ENDPOINT } });
+  });
+
+  it('informa a chave pública configurada', async () => {
+    vi.stubEnv('VAPID_PUBLICA', 'chave-de-teste');
+
+    const resposta = await request(app).get('/api/push/chave');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.chave).toBe('chave-de-teste');
+
+    vi.unstubAllEnvs();
+  });
+
+  it('responde 503 quando o servidor não tem chave, em vez de aceitar inscrição inútil', async () => {
+    vi.stubEnv('VAPID_PUBLICA', '');
+
+    const resposta = await request(app).get('/api/push/chave');
+
+    expect(resposta.status).toBe(503);
+    expect(resposta.body.erro).toBeTypeOf('string');
+
+    vi.unstubAllEnvs();
+  });
+
+  it('recusa inscrição sem as chaves do navegador', async () => {
+    expect((await request(app).post('/api/push/inscricao').send({})).status).toBe(400);
+    expect((await request(app).post('/api/push/inscricao')
+      .send({ endpoint: ENDPOINT })).status).toBe(400);
+    expect((await request(app).post('/api/push/inscricao')
+      .send({ endpoint: ENDPOINT, keys: { p256dh: 'so-uma' } })).status).toBe(400);
+  });
+
+  it('guarda a inscrição e aceita o mesmo endpoint duas vezes', async () => {
+    expect((await request(app).post('/api/push/inscricao').send(ASSINATURA)).status).toBe(201);
+    expect((await request(app).post('/api/push/inscricao').send(ASSINATURA)).status).toBe(201);
+
+    const quantas = await prisma.inscricaoPush.count({ where: { endpoint: ENDPOINT } });
+    expect(quantas).toBe(1);
+  });
+
+  it('remove a inscrição e responde 404 na segunda vez', async () => {
+    await request(app).post('/api/push/inscricao').send(ASSINATURA);
+
+    expect((await request(app).delete('/api/push/inscricao')
+      .send({ endpoint: ENDPOINT })).status).toBe(204);
+    expect((await request(app).delete('/api/push/inscricao')
+      .send({ endpoint: ENDPOINT })).status).toBe(404);
+  });
+
+  it('recusa remoção sem endpoint', async () => {
+    const resposta = await request(app).delete('/api/push/inscricao').send({});
+
+    expect(resposta.status).toBe(400);
+  });
+
+  it('recusa inscrição sem corpo nenhum, em vez de estourar', async () => {
+    const resposta = await request(app).post('/api/push/inscricao');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+
+  it('recusa remoção sem corpo nenhum, em vez de estourar', async () => {
+    const resposta = await request(app).delete('/api/push/inscricao');
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toBeTypeOf('string');
   });
 });

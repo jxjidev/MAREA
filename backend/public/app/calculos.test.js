@@ -4,6 +4,7 @@ import {
   PERIODO_PADRAO,
   aderenciaPorDia,
   alturaNaFaixa,
+  chaveParaBytes,
   caminhoSuave,
   diaDoRegistro,
   diasDoPeriodo,
@@ -432,5 +433,33 @@ describe('nivelMaisFrequente', () => {
 
   it('série sem nenhum registro devolve nulo', () => {
     expect(nivelMaisFrequente(montarSerie(['a', 'b'], {}))).toBeNull();
+  });
+});
+
+describe('chaveParaBytes', () => {
+  it('converte base64url no formato que o navegador exige', () => {
+    const bytes = chaveParaBytes('SGVsbG8');
+
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect([...bytes]).toEqual([72, 101, 108, 108, 111]);
+  });
+
+  it('acrescenta o preenchimento que o base64url omite', () => {
+    expect([...chaveParaBytes('QQ')]).toEqual([65]);
+    expect([...chaveParaBytes('QUI')]).toEqual([65, 66]);
+    expect([...chaveParaBytes('QUJD')]).toEqual([65, 66, 67]);
+  });
+
+  it('troca os caracteres que o base64url usa no lugar de mais e barra', () => {
+    const comTraco = chaveParaBytes('-_8');
+    const comMais = chaveParaBytes('+/8=');
+
+    expect([...comTraco]).toEqual([...comMais]);
+  });
+
+  it('a chave VAPID de 87 caracteres vira 65 bytes', () => {
+    const chave = 'B' + 'A'.repeat(86);
+
+    expect(chaveParaBytes(chave)).toHaveLength(65);
   });
 });

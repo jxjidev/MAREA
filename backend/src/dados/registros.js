@@ -277,3 +277,23 @@ export async function marcarNotificacoesLidas() {
 
   return count;
 }
+
+export async function salvarInscricao({ endpoint, p256dh, auth }) {
+  return prisma.inscricaoPush.upsert({
+    where: { endpoint },
+    update: { p256dh, auth, usuarioId: USUARIO_DEMO },
+    create: { usuarioId: USUARIO_DEMO, endpoint, p256dh, auth },
+  });
+}
+
+export async function listarInscricoes() {
+  return prisma.inscricaoPush.findMany({ where: { usuarioId: USUARIO_DEMO } });
+}
+
+export async function removerInscricao(endpoint) {
+  const { count } = await prisma.inscricaoPush.deleteMany({
+    where: { usuarioId: USUARIO_DEMO, endpoint },
+  });
+
+  return count;
+}

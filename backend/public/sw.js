@@ -1,4 +1,4 @@
-const VERSAO = 'marea-v4';
+const VERSAO = 'marea-v5';
 
 const CASCA = [
   '/',
@@ -78,3 +78,40 @@ async function cachePrimeiro(pedido) {
   }
   return resposta;
 }
+
+self.addEventListener('push', (evento) => {
+  let dados = {};
+
+  try {
+    dados = evento.data ? evento.data.json() : {};
+  } catch (erro) {
+    dados = {};
+  }
+
+  evento.waitUntil(
+    self.registration.showNotification(dados.titulo || 'MAREA', {
+      body: dados.corpo || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: dados.medicamentoId || 'marea',
+      renotify: false,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((janelas) => {
+        for (const janela of janelas) {
+          if (janela.url.startsWith(self.location.origin)) {
+            return janela.focus();
+          }
+        }
+
+        return self.clients.openWindow('/');
+      })
+  );
+});

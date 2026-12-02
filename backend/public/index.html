@@ -978,6 +978,18 @@
   <div id="listaRegras"></div>
   <p class="recado" id="recadoRegras"></p>
 
+  <h2 class="titulo-secao">Lembretes de medicação</h2>
+  <div class="regra">
+    <div class="regra-topo">
+      <span class="regra-nome">Avisar na hora do medicamento</span>
+      <button type="button" class="chave" id="chaveLembretes" role="switch"
+              aria-checked="false" aria-label="Lembretes de medicação" hidden
+              onclick="alternarLembretes()"></button>
+    </div>
+    <p class="regra-texto" id="avisoLembretes">Verificando…</p>
+  </div>
+  <p class="recado" id="recadoLembretes"></p>
+
   <h2 class="titulo-secao">Aparência</h2>
   <div class="opcoes" id="opcoesTema" role="group" aria-label="Tema">
     <button type="button" data-tema="sistema" aria-pressed="true">Automático</button>
@@ -1028,6 +1040,7 @@ import {
   alturaDaMare,
   alturaNaFaixa,
   caminhoSuave,
+  chaveParaBytes,
   diaLocal,
   diaMes,
   diasDoPeriodo,
@@ -1133,6 +1146,7 @@ function abrir(destino) {
   if (destino === 'telaPerfil') {
     carregarRegras();
     carregarSinalizacoes();
+    carregarLembretes();
   }
 }
 
@@ -1586,6 +1600,108 @@ async function removerMedicamento(id, botao) {
   const dados = await resposta.json().catch(() => ({}));
   aviso.className = 'recado falha';
   aviso.textContent = dados.erro || 'Não foi possível remover.';
+}
+
+let chaveDoServidor = null;
+
+function pushDisponivel() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function carregarLembretes() {
+  const chave = $('chaveLembretes');
+  const aviso = $('avisoLembretes');
+
+  $('recadoLembretes').textContent = '';
+  $('recadoLembretes').className = 'recado';
+
+  if (!pushDisponivel()) {
+    chave.hidden = true;
+    aviso.textContent = 'Este navegador não aceita lembretes. No iPhone, instale o MAREA '
+      + 'na tela inicial primeiro.';
+    return;
+  }
+
+  let resposta;
+  try {
+    resposta = await fetch('/api/push/chave');
+  } catch (erro) {
+    chave.hidden = true;
+    aviso.textContent = 'Sem conexão para verificar os lembretes.';
+    olharRede();
+    return;
+  }
+
+  if (!resposta.ok) {
+    chave.hidden = true;
+    aviso.textContent = 'Este servidor ainda não está configurado para enviar lembretes.';
+    return;
+  }
+
+  chaveDoServidor = (await resposta.json()).chave;
+
+  const registro = await navigator.serviceWorker.getRegistration();
+  const inscricao = registro ? await registro.pushManager.getSubscription() : null;
+
+  chave.hidden = false;
+  chave.setAttribute('aria-checked', String(Boolean(inscricao)));
+  aviso.textContent = inscricao
+    ? 'Você recebe um aviso quando chega a hora de um medicamento e a dose ainda não foi registrada.'
+    : 'Ligue para receber um aviso na hora de cada medicamento.';
+}
+
+async function alternarLembretes() {
+  const chave = $('chaveLembretes');
+  const aviso = $('recadoLembretes');
+  const ligado = chave.getAttribute('aria-checked') === 'true';
+
+  try {
+    const registro = await navigator.serviceWorker.ready;
+
+    if (ligado) {
+      const inscricao = await registro.pushManager.getSubscription();
+
+      if (inscricao) {
+        await fetch('/api/push/inscricao', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: inscricao.endpoint }),
+        });
+        await inscricao.unsubscribe();
+      }
+
+      aviso.className = 'recado ok';
+      aviso.textContent = 'Lembretes desligados.';
+    } else {
+      const permissao = await Notification.requestPermission();
+
+      if (permissao !== 'granted') {
+        aviso.className = 'recado falha';
+        aviso.textContent = 'O navegador bloqueou as notificações. '
+          + 'Libere nas permissões do site e tente de novo.';
+        return;
+      }
+
+      const inscricao = await registro.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chaveParaBytes(chaveDoServidor),
+      });
+
+      await fetch('/api/push/inscricao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inscricao.toJSON()),
+      });
+
+      aviso.className = 'recado ok';
+      aviso.textContent = 'Lembretes ligados.';
+    }
+  } catch (erro) {
+    aviso.className = 'recado falha';
+    aviso.textContent = 'Não foi possível alterar os lembretes.';
+  }
+
+  await carregarLembretes();
 }
 
 async function carregarSinalizacoes() {
@@ -2065,6 +2181,7 @@ Object.assign(window, {
   removerRegistro,
   removerMedicamento,
   marcarSinalizacoesLidas,
+  alternarLembretes,
 });
 </script>
 

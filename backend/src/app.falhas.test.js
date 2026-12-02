@@ -30,6 +30,9 @@ vi.mock('./dados/registros.js', () => {
     gravarNotificacoes: falha,
     listarNotificacoes: falha,
     marcarNotificacoesLidas: falha,
+    salvarInscricao: falha,
+    listarInscricoes: falha,
+    removerInscricao: falha,
   };
 });
 
@@ -240,5 +243,27 @@ describe('métricas com o banco de dados indisponível', () => {
 
     expect(alertas).toBeDefined();
     expect(alertas.erros).toBeGreaterThan(0);
+  });
+});
+
+describe('inscrição de lembretes com o banco de dados indisponível', () => {
+  const ASSINATURA = {
+    endpoint: 'https://push.exemplo/abc',
+    keys: { p256dh: 'chave', auth: 'segredo' },
+  };
+
+  it('POST responde 400 quando não consegue salvar', async () => {
+    const resposta = await request(app).post('/api/push/inscricao').send(ASSINATURA);
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toBeTypeOf('string');
+  });
+
+  it('DELETE responde 400 quando não consegue remover', async () => {
+    const resposta = await request(app)
+      .delete('/api/push/inscricao')
+      .send({ endpoint: ASSINATURA.endpoint });
+
+    expect(resposta.status).toBe(400);
   });
 });

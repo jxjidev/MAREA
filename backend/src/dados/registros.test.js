@@ -13,6 +13,9 @@ import {
   registrarMedicacao,
   listarMedicacao,
   carregarRegistrosParaRegras,
+  salvarInscricao,
+  listarInscricoes,
+  removerInscricao,
 } from './registros.js';
 
 describe('Repositório de registros', () => {
@@ -150,5 +153,29 @@ describe('Repositório de registros', () => {
       expect(typeof registros.sono[0].dataReferencia).toBe('string');
       expect(registros.sono[0].dataReferencia).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+
+  it('guarda, lista e remove a inscrição de lembretes', async () => {
+    const endpoint = 'https://push.exemplo/repositorio-de-inscricao';
+
+    await prisma.inscricaoPush.deleteMany({ where: { endpoint } });
+
+    await salvarInscricao({ endpoint, p256dh: 'chave', auth: 'segredo' });
+
+    const inscricoes = await listarInscricoes();
+    const guardada = inscricoes.find((i) => i.endpoint === endpoint);
+
+    expect(guardada).toBeDefined();
+    expect(guardada.p256dh).toBe('chave');
+    expect(guardada.auth).toBe('segredo');
+
+    await salvarInscricao({ endpoint, p256dh: 'outra', auth: 'outro' });
+
+    const depois = await listarInscricoes();
+    expect(depois.filter((i) => i.endpoint === endpoint)).toHaveLength(1);
+    expect(depois.find((i) => i.endpoint === endpoint).p256dh).toBe('outra');
+
+    expect(await removerInscricao(endpoint)).toBe(1);
+    expect(await removerInscricao(endpoint)).toBe(0);
   });
 });

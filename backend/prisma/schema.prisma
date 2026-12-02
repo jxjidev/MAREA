@@ -20,6 +20,7 @@ model Usuario {
   configuracoesRegra  ConfiguracaoRegra[]
   notificacoes        Notificacao[]
   relatoriosMensais   RelatorioMensal[]
+  inscricoesPush      InscricaoPush[]
 
   @@map("usuario")
 }
@@ -131,4 +132,17 @@ model RelatorioMensal {
 
   @@unique([usuarioId, mesReferencia])
   @@map("relatorio_mensal")
+}
+
+model InscricaoPush {
+  id        String   @id @default(uuid())
+  usuarioId String   @map("usuario_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  criadaEm  DateTime @default(now()) @map("criada_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("inscricao_push")
 }

@@ -22,6 +22,8 @@ import {
   gravarNotificacoes,
   listarNotificacoes,
   marcarNotificacoesLidas,
+  salvarInscricao,
+  removerInscricao,
 } from './dados/registros.js';
 import { MENSAGENS, avaliarRegras } from './dominio/motor.js';
 import { criarColetor, normalizarRota } from './dominio/metricas.js';
@@ -115,7 +117,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.8.0',
+      versao: '0.9.0',
       horario: new Date().toISOString(),
     });
   });
@@ -225,6 +227,51 @@ export function criarApp() {
       return res.json(alertas);
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
+    }
+  });
+
+  app.get('/api/push/chave', (req, res) => {
+    const chave = process.env.VAPID_PUBLICA;
+
+    if (!chave) {
+      return res.status(503).json({ erro: 'Lembretes não configurados neste servidor.' });
+    }
+
+    return res.json({ chave });
+  });
+
+  app.post('/api/push/inscricao', async (req, res) => {
+    const { endpoint, keys } = req.body || {};
+
+    if (!endpoint || !keys || !keys.p256dh || !keys.auth) {
+      return res.status(400).json({ erro: 'Informe endpoint e keys com p256dh e auth.' });
+    }
+
+    try {
+      await salvarInscricao({ endpoint, p256dh: keys.p256dh, auth: keys.auth });
+      return res.status(201).json({ inscrito: true });
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
+    }
+  });
+
+  app.delete('/api/push/inscricao', async (req, res) => {
+    const { endpoint } = req.body || {};
+
+    if (!endpoint) {
+      return res.status(400).json({ erro: 'Informe endpoint.' });
+    }
+
+    try {
+      const removidas = await removerInscricao(endpoint);
+
+      if (removidas === 0) {
+        return res.status(404).json({ erro: 'Inscrição não encontrada.' });
+      }
+
+      return res.status(204).end();
+    } catch (erro) {
+      return res.status(400).json({ erro: erro.message });
     }
   });
 

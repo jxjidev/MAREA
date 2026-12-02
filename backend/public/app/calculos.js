@@ -238,3 +238,16 @@ export function resumoDaSerie(serie) {
     maior: Math.max(...valores),
   };
 }
+
+export function chaveParaBytes(base64Url) {
+  const preenchimento = '='.repeat((4 - (base64Url.length % 4)) % 4);
+  const base64 = (base64Url + preenchimento).replace(/-/g, '+').replace(/_/g, '/');
+  const bruto = atob(base64);
+  const bytes = new Uint8Array(bruto.length);
+
+  for (let i = 0; i < bruto.length; i += 1) {
+    bytes[i] = bruto.charCodeAt(i);
+  }
+
+  return bytes;
+}
