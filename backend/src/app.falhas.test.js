@@ -221,3 +221,24 @@ describe('histórico de sinalizações com o banco de dados indisponível', () =
     await expect(anotarSinalizacoes(['MR03'])).resolves.toBe(0);
   });
 });
+
+describe('métricas com o banco de dados indisponível', () => {
+  it('continuam respondendo, que é justamente quando mais importam', async () => {
+    const resposta = await request(app).get('/api/metricas');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toHaveProperty('requisicoes');
+    expect(resposta.body).toHaveProperty('p95Ms');
+    expect(resposta.body).toHaveProperty('rotas');
+  });
+
+  it('registram os erros de servidor dos endpoints que falharam', async () => {
+    await request(app).get('/api/alertas');
+
+    const resposta = await request(app).get('/api/metricas');
+    const alertas = resposta.body.rotas.find((r) => r.rota === 'GET /api/alertas');
+
+    expect(alertas).toBeDefined();
+    expect(alertas.erros).toBeGreaterThan(0);
+  });
+});

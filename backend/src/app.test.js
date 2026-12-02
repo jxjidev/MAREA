@@ -396,3 +396,60 @@ describe('histórico de sinalizações', () => {
     }
   });
 });
+
+describe('métricas de observabilidade', () => {
+  const app = criarApp();
+
+  it('começa zerado e passa a contar as requisições da API', async () => {
+    const vazio = await request(app).get('/api/metricas');
+
+    expect(vazio.status).toBe(200);
+    expect(vazio.body.requisicoes).toBe(0);
+    expect(vazio.body.p95Ms).toBeNull();
+    expect(vazio.body.taxaDeErro).toBeNull();
+
+    await request(app).get('/api/saude');
+    await request(app).get('/api/saude');
+
+    const depois = await request(app).get('/api/metricas');
+
+    expect(depois.body.requisicoes).toBe(3);
+    expect(depois.body.erros).toBe(0);
+    expect(depois.body.taxaDeErro).toBe(0);
+    expect(depois.body.p95Ms).toBeGreaterThanOrEqual(0);
+
+    const saude = depois.body.rotas.find((r) => r.rota === 'GET /api/saude');
+    expect(saude.requisicoes).toBe(2);
+  });
+
+  it('não mede arquivos estáticos, só a API', async () => {
+    const outro = criarApp();
+
+    await request(outro).get('/app/calculos.js');
+    await request(outro).get('/api/saude');
+
+    const resumo = await request(outro).get('/api/metricas');
+
+    expect(resumo.body.requisicoes).toBe(1);
+    expect(resumo.body.rotas.map((r) => r.rota)).toEqual(['GET /api/saude']);
+  });
+
+  it('agrupa a mesma rota com identificadores diferentes', async () => {
+    const outro = criarApp();
+
+    await request(outro).delete('/api/sono/2026-02-18');
+    await request(outro).delete('/api/sono/2026-02-19');
+
+    const resumo = await request(outro).get('/api/metricas');
+    const sono = resumo.body.rotas.find((r) => r.rota === 'DELETE /api/sono/:dia');
+
+    expect(sono.requisicoes).toBe(2);
+  });
+
+  it('informa há quanto tempo o processo está no ar', async () => {
+    const resposta = await request(app).get('/api/metricas');
+
+    expect(resposta.body.ligadoHaSegundos).toBeGreaterThanOrEqual(0);
+    expect(Number.isInteger(resposta.body.ligadoHaSegundos)).toBe(true);
+  });
+});

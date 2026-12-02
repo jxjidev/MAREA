@@ -24,6 +24,7 @@ import {
   marcarNotificacoesLidas,
 } from './dados/registros.js';
 import { MENSAGENS, avaliarRegras } from './dominio/motor.js';
+import { criarColetor, normalizarRota } from './dominio/metricas.js';
 import {
   LIMITE_HISTORICO,
   aRegistrar,
@@ -83,6 +84,24 @@ export function criarApp() {
 
   app.use(express.json());
 
+  const coletor = criarColetor();
+  const ligadoEm = Date.now();
+
+  app.use((req, res, next) => {
+    if (!req.path.startsWith('/api/')) {
+      return next();
+    }
+
+    const comeco = process.hrtime.bigint();
+
+    res.on('finish', () => {
+      const duracaoMs = Number(process.hrtime.bigint() - comeco) / 1e6;
+      coletor.registrar(normalizarRota(req.method, req.path), duracaoMs, res.statusCode);
+    });
+
+    return next();
+  });
+
   app.use((req, res, next) => {
     if (req.path.endsWith('.test.js')) {
       return res.status(404).end();
@@ -96,7 +115,7 @@ export function criarApp() {
     res.json({
       status: 'ok',
       servico: 'marea-api',
-      versao: '0.7.0',
+      versao: '0.8.0',
       horario: new Date().toISOString(),
     });
   });
@@ -207,6 +226,10 @@ export function criarApp() {
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
     }
+  });
+
+  app.get('/api/metricas', (req, res) => {
+    return res.json(coletor.resumo(Date.now() - ligadoEm));
   });
 
   app.get('/api/notificacoes', async (req, res) => {
