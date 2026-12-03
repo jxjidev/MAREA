@@ -579,6 +579,33 @@
   .secundario:disabled { opacity: .45; cursor: default; }
   .secundario:focus-visible { outline: 2px solid var(--azul-forte); outline-offset: 2px; }
 
+  .perigo {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: transparent;
+    color: var(--erro);
+    border: 1.5px solid var(--erro);
+    border-radius: 13px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .perigo:hover { background: var(--cartao); }
+  .perigo:focus-visible { outline: 2px solid var(--erro); outline-offset: 2px; }
+
+  .aviso-exclusao {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--tinta-2);
+    margin: 0 0 14px;
+  }
+
+  .exclusao .recado { margin: 11px 0 13px; }
+  .exclusao .recado:empty { margin: 0 0 13px; }
+
   .avatar {
     display: flex;
     align-items: center;
@@ -1062,6 +1089,23 @@
   </div>
 
   <button type="button" class="secundario" onclick="sair()">Sair da conta</button>
+
+  <h2 class="titulo-secao">Excluir a conta</h2>
+  <p class="aviso-exclusao">Apaga a conta e todos os registros de sono, hidratação, humor e
+  medicação. A exclusão é definitiva e não há como desfazer.</p>
+
+  <button type="button" class="perigo" id="botaoExcluir"
+          onclick="abrirExclusao()">Excluir minha conta</button>
+
+  <div id="painelExclusao" class="exclusao" hidden>
+    <label class="campo" for="senhaExclusao">Confirme sua senha</label>
+    <input id="senhaExclusao" type="password" autocomplete="current-password">
+
+    <p class="recado" id="exclusaoRecado" role="status" aria-live="polite"></p>
+
+    <button type="button" class="perigo" onclick="excluirConta()">Apagar tudo agora</button>
+    <button type="button" class="secundario" onclick="fecharExclusao()">Cancelar</button>
+  </div>
 
   <h2 class="titulo-secao">Sinalizações recentes</h2>
   <p class="vazio" id="semSinalizacoes" hidden>Nenhuma sinalização registrada ainda.</p>
@@ -2448,8 +2492,60 @@ async function sair() {
   window.location.reload();
 }
 
+function avisoDaExclusao(mensagem, estado) {
+  const recado = $('exclusaoRecado');
+
+  recado.className = estado === '' ? 'recado' : 'recado ' + estado;
+  recado.textContent = mensagem;
+}
+
+function abrirExclusao() {
+  $('botaoExcluir').hidden = true;
+  $('painelExclusao').hidden = false;
+  $('senhaExclusao').focus();
+}
+
+function fecharExclusao() {
+  $('painelExclusao').hidden = true;
+  $('botaoExcluir').hidden = false;
+  $('senhaExclusao').value = '';
+  avisoDaExclusao('', '');
+}
+
+async function excluirConta() {
+  const senha = $('senhaExclusao').value;
+
+  if (senha === '') {
+    avisoDaExclusao('Informe a senha para confirmar.', 'falha');
+    return;
+  }
+
+  avisoDaExclusao('Apagando…', '');
+
+  try {
+    const resposta = await buscarDireto('/api/auth/conta', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senha }),
+    });
+
+    if (resposta.status === 204) {
+      $('senhaExclusao').value = '';
+      window.location.reload();
+      return;
+    }
+
+    const corpo = await resposta.json().catch(() => ({}));
+
+    avisoDaExclusao(corpo.erro || 'Não foi possível excluir a conta.', 'falha');
+  } catch (erro) {
+    avisoDaExclusao('Sem conexão com o servidor.', 'falha');
+  }
+}
+
 async function iniciarApp(usuario) {
   $('contaEmail').textContent = usuario.email;
+  fecharExclusao();
 
   if (!appIniciado) {
     montarPeriodos();
@@ -2497,6 +2593,9 @@ Object.assign(window, {
   entrar,
   alternarModo,
   sair,
+  abrirExclusao,
+  fecharExclusao,
+  excluirConta,
 });
 </script>
 

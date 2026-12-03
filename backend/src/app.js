@@ -67,9 +67,11 @@ import {
 } from './dominio/tentativas.js';
 import {
   CONFLITO_DE_UNICIDADE,
+  buscarCredencialPorId,
   buscarUsuarioPorEmail,
   buscarUsuarioPorId,
   criarUsuario,
+  removerUsuario,
 } from './dados/usuarios.js';
 
 export async function anotarSinalizacoes(codigos, usuarioId) {
@@ -316,6 +318,40 @@ export function criarApp() {
     res.clearCookie(NOME_DO_COOKIE, opcoesDoCookie(conexaoSegura(req)));
 
     return res.status(204).end();
+  });
+
+  app.delete('/api/auth/conta', async (req, res) => {
+    const { senha } = req.body || {};
+
+    if (typeof senha !== 'string' || senha === '') {
+      return res.status(400).json({ erro: 'Informe a senha para confirmar a exclusão.' });
+    }
+
+    try {
+      const credencial = await buscarCredencialPorId(req.usuarioId);
+
+      if (credencial === null) {
+        return res.status(401).json({ erro: 'Sessão ausente ou expirada.' });
+      }
+
+      if (normalizarEmail(credencial.email) === contaPublica()) {
+        return res.status(403).json({
+          erro: 'A conta de demonstração não pode ser excluída.',
+        });
+      }
+
+      if (!await conferirSenha(senha, credencial.senhaHash)) {
+        return res.status(403).json({ erro: 'Senha incorreta.' });
+      }
+
+      await removerUsuario(req.usuarioId);
+
+      res.clearCookie(NOME_DO_COOKIE, opcoesDoCookie(conexaoSegura(req)));
+
+      return res.status(204).end();
+    } catch (erro) {
+      return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
   });
 
   app.get('/api/auth/eu', async (req, res) => {

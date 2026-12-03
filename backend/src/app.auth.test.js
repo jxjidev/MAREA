@@ -13,6 +13,8 @@ const banco = {
   porEmail: null,
   porId: null,
   criado: null,
+  credencial: null,
+  removidos: [],
   erroAoCriar: null,
   erroAoBuscar: null,
 };
@@ -70,6 +72,16 @@ vi.mock('./dados/usuarios.js', () => ({
     }
     return banco.porId;
   },
+  buscarCredencialPorId: async () => {
+    if (banco.erroAoBuscar !== null) {
+      throw banco.erroAoBuscar;
+    }
+    return banco.credencial;
+  },
+  removerUsuario: async (id) => {
+    banco.removidos.push(id);
+    return true;
+  },
 }));
 
 const { contaPublica, criarApp } = await import('./app.js');
@@ -85,6 +97,8 @@ beforeEach(() => {
   banco.porEmail = null;
   banco.porId = null;
   banco.criado = null;
+  banco.credencial = null;
+  banco.removidos = [];
   banco.erroAoCriar = null;
   banco.erroAoBuscar = null;
   vi.stubEnv('JWT_SEGREDO', SEGREDO);
@@ -486,5 +500,120 @@ describe('limite de tentativas no login', () => {
 
     vi.unstubAllEnvs();
     vi.stubEnv('JWT_SEGREDO', SEGREDO);
+  });
+});
+
+describe('exclusão da própria conta', () => {
+  async function sessaoAberta() {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.credencial = { email: EMAIL, senhaHash: banco.porEmail.senhaHash };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    return cookieDaResposta(login).split(';')[0];
+  }
+
+  it('apaga a conta e limpa o cookie da sessão', async () => {
+    const cookie = await sessaoAberta();
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie)
+      .send({ senha: SENHA });
+
+    expect(resposta.status).toBe(204);
+    expect(banco.removidos).toEqual([ID_DO_USUARIO]);
+    expect(cookieDaResposta(resposta)).toContain(`${NOME_DO_COOKIE}=;`);
+  });
+
+  it('exige sessão, não basta saber a senha', async () => {
+    const resposta = await request(app).delete('/api/auth/conta')
+      .send({ senha: SENHA });
+
+    expect(resposta.status).toBe(401);
+    expect(banco.removidos).toEqual([]);
+  });
+
+  it('exige a senha no corpo', async () => {
+    const cookie = await sessaoAberta();
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie)
+      .send({});
+
+    expect(resposta.status).toBe(400);
+    expect(banco.removidos).toEqual([]);
+  });
+
+  it('recusa senha incorreta sem apagar nada', async () => {
+    const cookie = await sessaoAberta();
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie)
+      .send({ senha: 'nao-e-a-senha' });
+
+    expect(resposta.status).toBe(403);
+    expect(resposta.body.erro).toContain('Senha');
+    expect(banco.removidos).toEqual([]);
+  });
+
+  it('recusa corpo vazio em vez de estourar', async () => {
+    const cookie = await sessaoAberta();
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie);
+
+    expect(resposta.status).toBe(400);
+    expect(banco.removidos).toEqual([]);
+  });
+
+  it('protege a conta de demonstração, cuja senha é pública', async () => {
+    vi.stubEnv('CONTA_PUBLICA', EMAIL);
+
+    const publico = criarApp();
+
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.credencial = { email: EMAIL, senhaHash: banco.porEmail.senhaHash };
+
+    const login = await request(publico).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    const resposta = await request(publico).delete('/api/auth/conta')
+      .set('Cookie', cookieDaResposta(login).split(';')[0])
+      .send({ senha: SENHA });
+
+    expect(resposta.status).toBe(403);
+    expect(resposta.body.erro).toContain('demonstração');
+    expect(banco.removidos).toEqual([]);
+
+    vi.unstubAllEnvs();
+    vi.stubEnv('JWT_SEGREDO', SEGREDO);
+  });
+
+  it('recusa quando a conta da sessão já não existe', async () => {
+    const cookie = await sessaoAberta();
+
+    banco.credencial = null;
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie)
+      .send({ senha: SENHA });
+
+    expect(resposta.status).toBe(401);
+    expect(banco.removidos).toEqual([]);
+  });
+
+  it('devolve 500 quando o banco falha, sem detalhe do erro', async () => {
+    const cookie = await sessaoAberta();
+
+    banco.erroAoBuscar = new Error('conexão recusada em 127.0.0.1:5432');
+
+    const resposta = await request(app).delete('/api/auth/conta')
+      .set('Cookie', cookie)
+      .send({ senha: SENHA });
+
+    expect(resposta.status).toBe(500);
+    expect(JSON.stringify(resposta.body)).not.toContain('5432');
+    expect(banco.removidos).toEqual([]);
   });
 });
