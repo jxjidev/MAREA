@@ -737,14 +737,14 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 430 testes, distribuídos em 24 arquivos |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 434 testes, distribuídos em 25 arquivos |
 | K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos, funções e instruções em `public/app/calculos.js`, em 63 testes |
 | K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
 | K4: Tempo para concluir um registro | < 30 s | Atendido na única medição realizada: 24 s para um registro de sono, contra a meta de 30 s. Medição do autor, n = 1. A margem é estreita e uma medição isolada não sustenta afirmação de atendimento consistente; o teste cronometrado com usuários previsto na §3 não foi realizado |
 | K5: Interações por registro | ≤ 3 | Atendido no fluxo implementado |
 | K6: Registro offline | 100% | Não atendido; ver §9.3 |
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
-| K8: Issues críticas na análise estática | 0 | Atendido |
+| K8: Issues críticas na análise estática | 0 | Atendido; o Quality Gate do SonarCloud aprova o código novo com classificação A em segurança e em confiabilidade. Permanecem 27 issues de severidade baixa, de convenção de nomenclatura e de estilo, que não afetam as classificações |
 | K9: Disponibilidade | ≥ 99% | Atendido no período observado: 100%, sem incidente, entre 2 de dezembro de 2026 às 14h19 e 3 de dezembro de 2026 às 8h41, o que corresponde a 18 h 22 min e cerca de 220 verificações, uma a cada 5 minutos. A aferição usa observador externo, porque um verificador hospedado na própria instância não registraria a indisponibilidade dela: o monitor é o UptimeRobot, consultando `GET /api/saude` a partir da América do Norte. A janela é curta e não sustenta afirmação sobre disponibilidade de longo prazo. O tempo de resposta observado pelo monitor, 617 ms em média, inclui rede e TLS entre continentes e não é comparável ao K3, que mede o processamento dentro do servidor |
 | K10: SUS | ≥ 68 | Não aferido; o teste de usabilidade não foi realizado. O instrumento de coleta está pronto no Apêndice C e a justificativa está na §4.4 |
 
@@ -768,6 +768,14 @@ do usuário em todas as suas funções, e o isolamento entre contas é verificad
 testes que gravam em duas contas e conferem que nenhuma lê o registro da outra.
 Na mesma mudança foi corrigida uma falha de autorização no registro de doses, que
 não conferia se o medicamento informado pertencia a quem gravava.
+
+A análise estática teve papel direto nesse processo. Ela apontou uma chamada com
+um argumento a mais do que a função declarava, e essa pista revelou que as
+sinalizações do motor de regras estavam sendo gravadas na conta de demonstração
+em vez da conta da sessão, porque a função intermediária não havia recebido o
+identificador do usuário. O defeito não quebrava teste nenhum, já que o valor
+padrão da camada de dados o encobria. A correção foi acompanhada de um teste de
+regressão que falha sobre a versão anterior.
 
 Senha incorreta e e-mail inexistente produzem a mesma resposta e levam o mesmo
 tempo, porque uma comparação de hash é executada também quando a conta não
