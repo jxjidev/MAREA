@@ -745,7 +745,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 | K6: Registro offline | 100% | Não atendido; ver §9.3 |
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
 | K8: Issues críticas na análise estática | 0 | Atendido |
-| K9: Disponibilidade | ≥ 99% | Não aferido. A aferição exige observador externo, porque um verificador hospedado na própria instância não registra a indisponibilidade dela |
+| K9: Disponibilidade | ≥ 99% | Atendido no período observado: 100%, sem incidente, entre 2 de dezembro de 2026 às 14h19 e 3 de dezembro de 2026 às 8h41, o que corresponde a 18 h 22 min e cerca de 220 verificações, uma a cada 5 minutos. A aferição usa observador externo, porque um verificador hospedado na própria instância não registraria a indisponibilidade dela: o monitor é o UptimeRobot, consultando `GET /api/saude` a partir da América do Norte. A janela é curta e não sustenta afirmação sobre disponibilidade de longo prazo. O tempo de resposta observado pelo monitor, 617 ms em média, inclui rede e TLS entre continentes e não é comparável ao K3, que mede o processamento dentro do servidor |
 | K10: SUS | ≥ 68 | Não aferido; o teste de usabilidade não foi realizado. O instrumento de coleta está pronto no Apêndice C e a justificativa está na §4.4 |
 
 ### 9.5 Requisitos não funcionais pendentes
