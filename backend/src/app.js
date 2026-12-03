@@ -67,10 +67,10 @@ import {
   criarUsuario,
 } from './dados/usuarios.js';
 
-export async function anotarSinalizacoes(codigos) {
+export async function anotarSinalizacoes(codigos, usuarioId) {
   try {
-    const jaHoje = await codigosNotificadosHoje();
-    return await gravarNotificacoes(aRegistrar(codigos, jaHoje));
+    const jaHoje = await codigosNotificadosHoje(new Date(), usuarioId);
+    return await gravarNotificacoes(aRegistrar(codigos, jaHoje), usuarioId);
   } catch (erro) {
     return 0;
   }

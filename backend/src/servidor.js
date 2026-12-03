@@ -27,5 +27,5 @@ app.listen(PORTA, () => {
 
   console.log(`Lembretes ligados, verificando a cada ${INTERVALO_MIN} minutos.`);
   setInterval(tique, INTERVALO_MIN * 60 * 1000).unref();
-  tique();
+  void tique();
 });

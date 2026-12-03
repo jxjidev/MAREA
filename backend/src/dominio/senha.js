@@ -1,14 +1,29 @@
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
 export const CUSTO = 10;
 export const MINIMO_DA_SENHA = 8;
-export const HASH_DE_COMPARACAO =
-  '$2b$10$SLuowAHxp1Q3QYBUH.g8EuSAELl2O68Q4kMH7UGh6XIK6E1UvtEmq';
-
-const FORMATO_DE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const HASH_DE_COMPARACAO = bcrypt.hashSync(
+  randomBytes(24).toString('hex'), CUSTO);
 
 export function emailValido(email) {
-  return typeof email === 'string' && FORMATO_DE_EMAIL.test(email.trim());
+  if (typeof email !== 'string') {
+    return false;
+  }
+
+  const limpo = email.trim();
+  const partes = limpo.split('@');
+
+  if (partes.length !== 2 || /\s/.test(limpo)) {
+    return false;
+  }
+
+  const [local, dominio] = partes;
+
+  return local.length > 0
+    && dominio.includes('.')
+    && !dominio.startsWith('.')
+    && !dominio.endsWith('.');
 }
 
 export function normalizarEmail(email) {
