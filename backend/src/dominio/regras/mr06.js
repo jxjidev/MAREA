@@ -1,4 +1,4 @@
-const EXTREMOS = [1, 5];
+const EXTREMOS = new Set([1, 5]);
 const DIAS_DA_JANELA = 7;
 
 function inicioDoDia(data) {
@@ -17,7 +17,7 @@ export function avaliarMR06(registros, hoje, limiarAlternancias) {
   const polos = registros
     .filter((registro) => {
       const data = new Date(`${registro.dataReferencia}T00:00:00Z`);
-      return data >= inicio && data <= fim && EXTREMOS.includes(registro.nivel);
+      return data >= inicio && data <= fim && EXTREMOS.has(registro.nivel);
     })
     .sort((a, b) => a.dataReferencia.localeCompare(b.dataReferencia))
     .map((registro) => registro.nivel);

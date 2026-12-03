@@ -1,4 +1,4 @@
-const EXTREMOS = [1, 5];
+const EXTREMOS = new Set([1, 5]);
 
 function paraChave(data) {
   return data.toISOString().slice(0, 10);
@@ -26,7 +26,7 @@ export function avaliarMR05(registros, hoje, limiarDias) {
 
   const nivelDeHoje = porData.get(paraChave(inicioDoDia(hoje)));
 
-  if (!EXTREMOS.includes(nivelDeHoje)) {
+  if (!EXTREMOS.has(nivelDeHoje)) {
     return false;
   }
 
