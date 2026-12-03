@@ -6,6 +6,7 @@ import {
   NOME_DO_COOKIE,
   VALIDADE_EM_DIAS,
   conexaoSegura,
+  csrfDaSessao,
   gerarToken,
   lerCookie,
   lerToken,
@@ -156,5 +157,37 @@ describe('detecção de conexão segura', () => {
   it('trata como insegura quando o proxy informa http', () => {
     expect(conexaoSegura({ secure: false, headers: { 'x-forwarded-proto': 'http' } }))
       .toBe(false);
+  });
+});
+
+describe('token de verificação derivado da sessão', () => {
+  const SEGREDO = 'a'.repeat(MINIMO_DO_SEGREDO);
+  const TOKEN = 'um.token.qualquer';
+
+  it('é estável para o mesmo par de token e segredo', () => {
+    expect(csrfDaSessao(TOKEN, SEGREDO)).toBe(csrfDaSessao(TOKEN, SEGREDO));
+  });
+
+  it('tem 64 caracteres hexadecimais', () => {
+    expect(csrfDaSessao(TOKEN, SEGREDO)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('muda quando a sessão muda', () => {
+    expect(csrfDaSessao(TOKEN, SEGREDO)).not.toBe(csrfDaSessao('outro.token', SEGREDO));
+  });
+
+  it('muda quando o segredo do servidor muda', () => {
+    expect(csrfDaSessao(TOKEN, SEGREDO)).not.toBe(csrfDaSessao(TOKEN, 'b'.repeat(40)));
+  });
+
+  it('não é derivável a partir do token, sem o segredo', () => {
+    expect(csrfDaSessao(TOKEN, SEGREDO)).not.toContain(TOKEN);
+  });
+
+  it('devolve nulo sem token ou sem segredo', () => {
+    expect(csrfDaSessao(null, SEGREDO)).toBe(null);
+    expect(csrfDaSessao('', SEGREDO)).toBe(null);
+    expect(csrfDaSessao(TOKEN, null)).toBe(null);
+    expect(csrfDaSessao(undefined, undefined)).toBe(null);
   });
 });

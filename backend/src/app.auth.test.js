@@ -281,7 +281,30 @@ describe('quem sou eu', () => {
       .set('Cookie', cookieDaResposta(login).split(';')[0]);
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body).toEqual({ id: ID_DO_USUARIO, email: EMAIL });
+    expect(resposta.body.id).toBe(ID_DO_USUARIO);
+    expect(resposta.body.email).toBe(EMAIL);
+    expect(resposta.body.csrf).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('o token de verificação muda junto com a sessão', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.porId = { id: ID_DO_USUARIO, email: EMAIL };
+
+    const cookies = [];
+
+    for (let i = 0; i < 2; i += 1) {
+      const login = await request(app).post('/api/auth/login')
+        .send({ email: EMAIL, senha: SENHA });
+
+      cookies.push(cookieDaResposta(login).split(';')[0]);
+      await new Promise((seguir) => setTimeout(seguir, 1100));
+    }
+
+    const primeiro = await request(app).get('/api/auth/eu').set('Cookie', cookies[0]);
+    const segundo = await request(app).get('/api/auth/eu').set('Cookie', cookies[1]);
+
+    expect(cookies[0]).not.toBe(cookies[1]);
+    expect(primeiro.body.csrf).not.toBe(segundo.body.csrf);
   });
 
   it('responde 401 quando a conta do token já não existe', async () => {
@@ -504,22 +527,30 @@ describe('limite de tentativas no login', () => {
 });
 
 describe('exclusão da própria conta', () => {
-  async function sessaoAberta() {
+  async function sessaoAberta(alvo = app) {
     banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.porId = { id: ID_DO_USUARIO, email: EMAIL };
     banco.credencial = { email: EMAIL, senhaHash: banco.porEmail.senhaHash };
 
-    const login = await request(app).post('/api/auth/login')
+    const login = await request(alvo).post('/api/auth/login')
       .send({ email: EMAIL, senha: SENHA });
 
-    return cookieDaResposta(login).split(';')[0];
+    const cookie = cookieDaResposta(login).split(';')[0];
+    const eu = await request(alvo).get('/api/auth/eu').set('Cookie', cookie);
+
+    return { cookie, csrf: eu.body.csrf };
+  }
+
+  function apagar(sessao, alvo = app) {
+    return request(alvo).delete('/api/auth/conta')
+      .set('Cookie', sessao.cookie)
+      .set('X-CSRF-Token', sessao.csrf);
   }
 
   it('apaga a conta e limpa o cookie da sessão', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie)
-      .send({ senha: SENHA });
+    const resposta = await apagar(sessao).send({ senha: SENHA });
 
     expect(resposta.status).toBe(204);
     expect(banco.removidos).toEqual([ID_DO_USUARIO]);
@@ -535,22 +566,18 @@ describe('exclusão da própria conta', () => {
   });
 
   it('exige a senha no corpo', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie)
-      .send({});
+    const resposta = await apagar(sessao).send({});
 
     expect(resposta.status).toBe(400);
     expect(banco.removidos).toEqual([]);
   });
 
   it('recusa senha incorreta sem apagar nada', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie)
-      .send({ senha: 'nao-e-a-senha' });
+    const resposta = await apagar(sessao).send({ senha: 'nao-e-a-senha' });
 
     expect(resposta.status).toBe(403);
     expect(resposta.body.erro).toContain('Senha');
@@ -558,10 +585,9 @@ describe('exclusão da própria conta', () => {
   });
 
   it('recusa corpo vazio em vez de estourar', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie);
+    const resposta = await apagar(sessao);
 
     expect(resposta.status).toBe(400);
     expect(banco.removidos).toEqual([]);
@@ -571,16 +597,9 @@ describe('exclusão da própria conta', () => {
     vi.stubEnv('CONTA_PUBLICA', EMAIL);
 
     const publico = criarApp();
+    const sessao = await sessaoAberta(publico);
 
-    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
-    banco.credencial = { email: EMAIL, senhaHash: banco.porEmail.senhaHash };
-
-    const login = await request(publico).post('/api/auth/login')
-      .send({ email: EMAIL, senha: SENHA });
-
-    const resposta = await request(publico).delete('/api/auth/conta')
-      .set('Cookie', cookieDaResposta(login).split(';')[0])
-      .send({ senha: SENHA });
+    const resposta = await apagar(sessao, publico).send({ senha: SENHA });
 
     expect(resposta.status).toBe(403);
     expect(resposta.body.erro).toContain('demonstração');
@@ -591,29 +610,116 @@ describe('exclusão da própria conta', () => {
   });
 
   it('recusa quando a conta da sessão já não existe', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
     banco.credencial = null;
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie)
-      .send({ senha: SENHA });
+    const resposta = await apagar(sessao).send({ senha: SENHA });
 
     expect(resposta.status).toBe(401);
     expect(banco.removidos).toEqual([]);
   });
 
   it('devolve 500 quando o banco falha, sem detalhe do erro', async () => {
-    const cookie = await sessaoAberta();
+    const sessao = await sessaoAberta();
 
     banco.erroAoBuscar = new Error('conexão recusada em 127.0.0.1:5432');
 
-    const resposta = await request(app).delete('/api/auth/conta')
-      .set('Cookie', cookie)
-      .send({ senha: SENHA });
+    const resposta = await apagar(sessao).send({ senha: SENHA });
 
     expect(resposta.status).toBe(500);
     expect(JSON.stringify(resposta.body)).not.toContain('5432');
     expect(banco.removidos).toEqual([]);
+  });
+});
+
+describe('token de verificação contra requisição forjada', () => {
+  const SONO = { dataReferencia: '2026-12-03', horaDormir: '23:00', horaAcordar: '07:00' };
+
+  async function abrir() {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+    banco.porId = { id: ID_DO_USUARIO, email: EMAIL };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    const cookie = cookieDaResposta(login).split(';')[0];
+    const eu = await request(app).get('/api/auth/eu').set('Cookie', cookie);
+
+    return { cookie, csrf: eu.body.csrf };
+  }
+
+  it('aceita a escrita quando o cabeçalho confere', async () => {
+    const sessao = await abrir();
+
+    const resposta = await request(app).post('/api/sono')
+      .set('Cookie', sessao.cookie)
+      .set('X-CSRF-Token', sessao.csrf)
+      .send(SONO);
+
+    expect(resposta.status).toBeLessThan(400);
+  });
+
+  it('recusa a escrita sem o cabeçalho, mesmo com cookie válido', async () => {
+    const sessao = await abrir();
+
+    const resposta = await request(app).post('/api/sono')
+      .set('Cookie', sessao.cookie)
+      .send(SONO);
+
+    expect(resposta.status).toBe(403);
+    expect(resposta.body.erro).toContain('verificação');
+  });
+
+  it('recusa o token de outra sessão', async () => {
+    const primeira = await abrir();
+
+    await new Promise((seguir) => setTimeout(seguir, 1100));
+
+    const segunda = await abrir();
+
+    const resposta = await request(app).post('/api/sono')
+      .set('Cookie', primeira.cookie)
+      .set('X-CSRF-Token', segunda.csrf)
+      .send(SONO);
+
+    expect(resposta.status).toBe(403);
+  });
+
+  it('recusa um token inventado', async () => {
+    const sessao = await abrir();
+
+    const resposta = await request(app).post('/api/sono')
+      .set('Cookie', sessao.cookie)
+      .set('X-CSRF-Token', 'f'.repeat(64))
+      .send(SONO);
+
+    expect(resposta.status).toBe(403);
+  });
+
+  it('não exige o cabeçalho para leitura', async () => {
+    const sessao = await abrir();
+
+    const resposta = await request(app).get('/api/sono').set('Cookie', sessao.cookie);
+
+    expect(resposta.status).toBe(200);
+  });
+
+  it('não exige o cabeçalho no login nem no cadastro', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(login.status).toBe(200);
+  });
+
+  it('o token não viaja em cookie, só no corpo da resposta autenticada', async () => {
+    const sessao = await abrir();
+
+    const eu = await request(app).get('/api/auth/eu').set('Cookie', sessao.cookie);
+
+    expect(eu.headers['set-cookie']).toBeUndefined();
+    expect(sessao.cookie).not.toContain(sessao.csrf);
   });
 });

@@ -2370,10 +2370,28 @@ if ('serviceWorker' in navigator) {
 }
 
 const buscarDireto = window.fetch.bind(window);
+const METODOS_SEM_CSRF = ['GET', 'HEAD', 'OPTIONS'];
+
+let tokenCsrf = null;
+
+function comTokenCsrf(alvo, opcoes) {
+  const metodo = (opcoes && opcoes.method ? opcoes.method : 'GET').toUpperCase();
+
+  if (tokenCsrf === null || !alvo.startsWith('/api/')
+      || METODOS_SEM_CSRF.includes(metodo)) {
+    return opcoes;
+  }
+
+  return {
+    ...opcoes,
+    headers: { ...(opcoes && opcoes.headers), 'X-CSRF-Token': tokenCsrf },
+  };
+}
 
 window.fetch = async (recurso, opcoes) => {
-  const resposta = await buscarDireto(recurso, opcoes);
-  const alvo = String(recurso);
+  const alvoDaChamada = String(recurso);
+  const resposta = await buscarDireto(recurso, comTokenCsrf(alvoDaChamada, opcoes));
+  const alvo = alvoDaChamada;
 
   if (resposta.status === 401 && alvo.startsWith('/api/')
       && !alvo.startsWith('/api/auth/')) {
@@ -2437,10 +2455,15 @@ async function quemSou() {
     const resposta = await buscarDireto('/api/auth/eu');
 
     if (!resposta.ok) {
+      tokenCsrf = null;
       return null;
     }
 
-    return await resposta.json();
+    const usuario = await resposta.json();
+
+    tokenCsrf = typeof usuario.csrf === 'string' ? usuario.csrf : null;
+
+    return usuario;
   } catch (erro) {
     return null;
   }
@@ -2523,7 +2546,7 @@ async function excluirConta() {
   avisoDaExclusao('Apagando…', '');
 
   try {
-    const resposta = await buscarDireto('/api/auth/conta', {
+    const resposta = await fetch('/api/auth/conta', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ senha }),

@@ -3,20 +3,26 @@ import request from 'supertest';
 import { anotarSinalizacoes, criarApp } from './app.js';
 import { prisma } from './dados/prisma.js';
 import { USUARIO_DEMO } from './dados/registros.js';
-import { NOME_DO_COOKIE, gerarToken } from './dominio/sessao.js';
+import { NOME_DO_COOKIE, csrfDaSessao, gerarToken } from './dominio/sessao.js';
 
 const SEGREDO_DE_TESTE = 'segredo-de-teste-com-mais-de-32-caracteres';
 
 process.env.JWT_SEGREDO = SEGREDO_DE_TESTE;
 
-const COOKIE_DA_SESSAO = `${NOME_DO_COOKIE}=${gerarToken(USUARIO_DEMO, SEGREDO_DE_TESTE)}`;
+const TOKEN_DA_SESSAO = gerarToken(USUARIO_DEMO, SEGREDO_DE_TESTE);
+const COOKIE_DA_SESSAO = `${NOME_DO_COOKIE}=${TOKEN_DA_SESSAO}`;
+const CSRF_DA_SESSAO = csrfDaSessao(TOKEN_DA_SESSAO, SEGREDO_DE_TESTE);
 
 function comSessao(alvo) {
+  const assinar = (pedido) => pedido
+    .set('Cookie', COOKIE_DA_SESSAO)
+    .set('X-CSRF-Token', CSRF_DA_SESSAO);
+
   return {
-    get: (url) => request(alvo).get(url).set('Cookie', COOKIE_DA_SESSAO),
-    post: (url) => request(alvo).post(url).set('Cookie', COOKIE_DA_SESSAO),
-    put: (url) => request(alvo).put(url).set('Cookie', COOKIE_DA_SESSAO),
-    delete: (url) => request(alvo).delete(url).set('Cookie', COOKIE_DA_SESSAO),
+    get: (url) => assinar(request(alvo).get(url)),
+    post: (url) => assinar(request(alvo).post(url)),
+    put: (url) => assinar(request(alvo).put(url)),
+    delete: (url) => assinar(request(alvo).delete(url)),
   };
 }
 

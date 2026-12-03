@@ -1,9 +1,12 @@
+import { createHmac } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
 export const NOME_DO_COOKIE = 'marea_sessao';
 export const VALIDADE_EM_DIAS = 7;
 export const MINIMO_DO_SEGREDO = 32;
 export const ALGORITMO = 'HS256';
+export const NOME_DO_CABECALHO_CSRF = 'x-csrf-token';
+export const METODOS_SEM_CSRF = ['GET', 'HEAD', 'OPTIONS'];
 
 export function segredoDaSessao() {
   const segredo = process.env.JWT_SEGREDO;
@@ -33,6 +36,14 @@ export function lerToken(token, segredo) {
   } catch (erro) {
     return null;
   }
+}
+
+export function csrfDaSessao(token, segredo) {
+  if (typeof token !== 'string' || token === '' || typeof segredo !== 'string') {
+    return null;
+  }
+
+  return createHmac('sha256', segredo).update(token).digest('hex');
 }
 
 export function lerCookie(cabecalho, nome) {

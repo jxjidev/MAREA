@@ -56,6 +56,9 @@ import {
 import {
   NOME_DO_COOKIE,
   conexaoSegura,
+  METODOS_SEM_CSRF,
+  NOME_DO_CABECALHO_CSRF,
+  csrfDaSessao,
   gerarToken,
   lerCookie,
   lerToken,
@@ -114,6 +117,23 @@ export const ROTAS_PUBLICAS = [
   '/api/auth/logout',
   '/api/auth/eu',
 ];
+
+export function exigirTokenCsrf(req, res, next) {
+  if (!req.path.startsWith('/api/') || ROTAS_PUBLICAS.includes(req.path)) {
+    return next();
+  }
+
+  if (METODOS_SEM_CSRF.includes(req.method)) {
+    return next();
+  }
+
+  if (req.csrfEsperado === null
+      || req.get(NOME_DO_CABECALHO_CSRF) !== req.csrfEsperado) {
+    return res.status(403).json({ erro: 'Requisição sem token de verificação.' });
+  }
+
+  return next();
+}
 
 export function exigirSessao(req, res, next) {
   if (!req.path.startsWith('/api/') || ROTAS_PUBLICAS.includes(req.path)) {
@@ -213,15 +233,16 @@ export function criarApp() {
     }
 
     const segredo = segredoDaSessao();
+    const token = lerCookie(req.headers.cookie, NOME_DO_COOKIE);
 
-    req.usuarioId = segredo === null
-      ? null
-      : lerToken(lerCookie(req.headers.cookie, NOME_DO_COOKIE), segredo);
+    req.usuarioId = segredo === null ? null : lerToken(token, segredo);
+    req.csrfEsperado = segredo === null ? null : csrfDaSessao(token, segredo);
 
     return next();
   });
 
   app.use(exigirSessao);
+  app.use(exigirTokenCsrf);
 
   app.use((req, res, next) => {
     if (req.path.endsWith('.test.js')) {
@@ -366,7 +387,9 @@ export function criarApp() {
         return res.status(401).json({ erro: 'Sessão ausente ou expirada.' });
       }
 
-      return res.json({ id: usuario.id, email: usuario.email });
+      return res.json({
+        id: usuario.id, email: usuario.email, csrf: req.csrfEsperado,
+      });
     } catch (erro) {
       return res.status(500).json({ erro: 'Erro interno no servidor.' });
     }
