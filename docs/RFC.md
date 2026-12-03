@@ -737,7 +737,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 321 testes, distribuídos em 20 arquivos |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 430 testes, distribuídos em 24 arquivos |
 | K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos, funções e instruções em `public/app/calculos.js`, em 63 testes |
 | K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
 | K4: Tempo para concluir um registro | < 30 s | Atendido na única medição realizada: 24 s para um registro de sono, contra a meta de 30 s. Medição do autor, n = 1. A margem é estreita e uma medição isolada não sustenta afirmação de atendimento consistente; o teste cronometrado com usuários previsto na §3 não foi realizado |
@@ -753,16 +753,42 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 | ID | Situação |
 |---|---|
 | RNF03 | Consulta offline limitada à casca da aplicação; ver §9.3 |
-| RNF05 | Autenticação não implementada; a aplicação opera com usuário único de demonstração |
+
+**Sobre a autenticação (RNF05).** As senhas são armazenadas com bcrypt de custo
+10, que gera e embute um sal próprio por senha, de modo que duas contas com a
+mesma senha produzem hashes diferentes. A sessão é um token assinado em HS256,
+guardado em cookie `httpOnly` com validade de sete dias, o que impede o
+JavaScript da página de ler o token. O algoritmo é fixado na verificação, para
+que um token apresentado como não assinado não seja aceito.
+
+Todas as rotas sob `/api/` exigem sessão, com cinco exceções deliberadas: o
+`GET /api/saude`, de que o monitor externo de disponibilidade depende, e as
+quatro rotas de autenticação. A camada de dados passou a receber o identificador
+do usuário em todas as suas funções, e o isolamento entre contas é verificado por
+testes que gravam em duas contas e conferem que nenhuma lê o registro da outra.
+Na mesma mudança foi corrigida uma falha de autorização no registro de doses, que
+não conferia se o medicamento informado pertencia a quem gravava.
+
+Senha incorreta e e-mail inexistente produzem a mesma resposta e levam o mesmo
+tempo, porque uma comparação de hash é executada também quando a conta não
+existe. Sem isso, a diferença de tempo revelaria quais endereços estão
+cadastrados.
+
+Duas limitações ficam registradas. A conta de demonstração é pública por decisão
+de projeto, com as credenciais divulgadas junto ao trabalho, para que a avaliação
+e os visitantes possam percorrer a aplicação. E o agendador de lembretes do RF10
+atende apenas à conta de demonstração, porque a varredura por todas as contas não
+foi implementada.
 
 ### 9.6 Próximas etapas, por ordem de dependência
 
-1. Autenticação e contas de usuário (RNF05, RF16), que precede qualquer
-   funcionalidade dependente de titularidade dos dados.
-2. Notificação das sinalizações do motor fora da aplicação, reusando o envio já
+1. Exclusão de todos os dados a pedido do usuário (RF16), que as contas tornam
+   possível.
+2. Lembretes de medicação para as demais contas, hoje restritos à conta de
+   demonstração.
+3. Notificação das sinalizações do motor fora da aplicação, reusando o envio já
    implementado no RF10, e avaliação das regras pelo próprio agendador em vez de
    pela leitura de `GET /api/alertas`. Completa o RF08.
-3. Monitoramento externo de disponibilidade (K9).
 4. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
 
 ---
