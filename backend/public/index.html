@@ -705,9 +705,69 @@
       scroll-behavior: auto !important;
     }
   }
+
+  .login {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: var(--fundo);
+    overflow-y: auto;
+  }
+
+  .login-cartao {
+    width: 100%;
+    max-width: 360px;
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: 18px;
+    padding: 28px 22px 24px;
+  }
+
+  .login-marca {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    color: var(--azul-forte);
+  }
+
+  .login-sub {
+    margin: 8px 0 22px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--tinta-2);
+  }
+
+  .login input { margin-bottom: 14px; }
+  .login .recado { min-height: 20px; margin: 2px 0 2px; }
+  .login .secundario { margin-top: 10px; }
 </style>
 </head>
 <body>
+
+<section id="telaLogin" class="login" hidden>
+  <div class="login-cartao">
+    <h1 class="login-marca">MAREA</h1>
+    <p class="login-sub">Acompanhamento diário de sono, humor, hidratação e medicação.</p>
+
+    <label class="campo" for="loginEmail">E-mail</label>
+    <input id="loginEmail" type="email" autocomplete="email" inputmode="email"
+           autocapitalize="off" spellcheck="false">
+
+    <label class="campo" for="loginSenha">Senha</label>
+    <input id="loginSenha" type="password" autocomplete="current-password">
+
+    <p class="recado" id="loginRecado" role="status" aria-live="polite"></p>
+
+    <button type="button" class="salvar" id="loginAcao" onclick="entrar()">Entrar</button>
+    <button type="button" class="secundario" id="loginAlternar"
+            onclick="alternarModo()">Criar uma conta</button>
+  </div>
+</section>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -997,9 +1057,11 @@
 
   <div class="conta">
     <div class="avatar"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg></div>
-    <p class="quem">Conta de demonstração</p>
-    <p class="tipo">O login entra na próxima etapa do projeto.</p>
+    <p class="quem" id="contaEmail">Carregando…</p>
+    <p class="tipo">Sessão ativa neste navegador.</p>
   </div>
+
+  <button type="button" class="secundario" onclick="sair()">Sair da conta</button>
 
   <h2 class="titulo-secao">Sinalizações recentes</h2>
   <p class="vazio" id="semSinalizacoes" hidden>Nenhuma sinalização registrada ainda.</p>
@@ -2263,9 +2325,161 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-montarPeriodos();
-ligarRemocao();
-atualizarInicio();
+const buscarDireto = window.fetch.bind(window);
+
+window.fetch = async (recurso, opcoes) => {
+  const resposta = await buscarDireto(recurso, opcoes);
+  const alvo = String(recurso);
+
+  if (resposta.status === 401 && alvo.startsWith('/api/')
+      && !alvo.startsWith('/api/auth/')) {
+    mostrarLogin();
+  }
+
+  return resposta;
+};
+
+let modoDeCadastro = false;
+let appIniciado = false;
+
+function mostrarLogin() {
+  $('telaLogin').hidden = false;
+}
+
+function avisoDoLogin(mensagem, estado) {
+  const recado = $('loginRecado');
+
+  recado.className = estado === '' ? 'recado' : 'recado ' + estado;
+  recado.textContent = mensagem;
+}
+
+function alternarModo() {
+  modoDeCadastro = !modoDeCadastro;
+
+  $('loginAcao').textContent = modoDeCadastro ? 'Criar conta' : 'Entrar';
+  $('loginAlternar').textContent = modoDeCadastro ? 'Já tenho conta' : 'Criar uma conta';
+  $('loginSenha').autocomplete = modoDeCadastro ? 'new-password' : 'current-password';
+
+  avisoDoLogin('', '');
+}
+
+async function pedirAutenticacao(rota, email, senha) {
+  let resposta;
+
+  try {
+    resposta = await buscarDireto(rota, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, senha }),
+    });
+  } catch (erro) {
+    return 'Sem conexão. Tente de novo quando a internet voltar.';
+  }
+
+  if (resposta.ok) {
+    return null;
+  }
+
+  try {
+    const dados = await resposta.json();
+    return dados.erro || 'Não foi possível continuar.';
+  } catch (erro) {
+    return 'Não foi possível continuar.';
+  }
+}
+
+async function quemSou() {
+  try {
+    const resposta = await buscarDireto('/api/auth/eu');
+
+    if (!resposta.ok) {
+      return null;
+    }
+
+    return await resposta.json();
+  } catch (erro) {
+    return null;
+  }
+}
+
+async function entrar() {
+  const email = $('loginEmail').value.trim();
+  const senha = $('loginSenha').value;
+
+  avisoDoLogin('Verificando…', '');
+
+  if (modoDeCadastro) {
+    const falhaNoCadastro = await pedirAutenticacao('/api/auth/registro', email, senha);
+
+    if (falhaNoCadastro !== null) {
+      avisoDoLogin(falhaNoCadastro, 'falha');
+      return;
+    }
+  }
+
+  const falhaNoLogin = await pedirAutenticacao('/api/auth/login', email, senha);
+
+  if (falhaNoLogin !== null) {
+    avisoDoLogin(falhaNoLogin, 'falha');
+    return;
+  }
+
+  const usuario = await quemSou();
+
+  if (usuario === null) {
+    avisoDoLogin('Não foi possível confirmar a sessão.', 'falha');
+    return;
+  }
+
+  $('loginSenha').value = '';
+  avisoDoLogin('', '');
+  $('telaLogin').hidden = true;
+
+  await iniciarApp(usuario);
+}
+
+async function sair() {
+  try {
+    await buscarDireto('/api/auth/logout', { method: 'POST' });
+  } catch (erro) {
+    avisoDoLogin('', '');
+  }
+
+  window.location.reload();
+}
+
+async function iniciarApp(usuario) {
+  $('contaEmail').textContent = usuario.email;
+
+  if (!appIniciado) {
+    montarPeriodos();
+    ligarRemocao();
+    appIniciado = true;
+  }
+
+  await atualizarInicio();
+}
+
+async function iniciar() {
+  const usuario = await quemSou();
+
+  if (usuario === null) {
+    mostrarLogin();
+    return;
+  }
+
+  await iniciarApp(usuario);
+}
+
+for (const campo of ['loginEmail', 'loginSenha']) {
+  $(campo).addEventListener('keydown', (evento) => {
+    if (evento.key === 'Enter') {
+      entrar();
+    }
+  });
+}
+
+iniciar();
 
 Object.assign(window, {
   abrir,
@@ -2280,6 +2494,9 @@ Object.assign(window, {
   marcarSinalizacoesLidas,
   alternarLembretes,
   usarSugestao,
+  entrar,
+  alternarModo,
+  sair,
 });
 </script>
 

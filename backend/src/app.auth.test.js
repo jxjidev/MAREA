@@ -306,3 +306,75 @@ describe('quem sou eu', () => {
     expect(resposta.status).toBe(500);
   });
 });
+
+describe('proteção das rotas de dados', () => {
+  const PROTEGIDAS = [
+    ['get', '/api/sono'],
+    ['get', '/api/hidratacao'],
+    ['get', '/api/humor'],
+    ['get', '/api/medicamentos'],
+    ['get', '/api/medicacao'],
+    ['get', '/api/alertas'],
+    ['get', '/api/regras'],
+    ['get', '/api/regras/sugestoes'],
+    ['get', '/api/notificacoes'],
+    ['get', '/api/metricas'],
+    ['get', '/api/push/chave'],
+    ['get', '/api/relatorio/2026-11'],
+    ['get', '/api/relatorio/2026-11/pdf'],
+    ['post', '/api/sono'],
+    ['post', '/api/hidratacao'],
+    ['post', '/api/humor'],
+    ['post', '/api/medicamentos'],
+    ['post', '/api/medicacao'],
+    ['post', '/api/notificacoes/lidas'],
+    ['post', '/api/push/inscricao'],
+    ['put', '/api/regras/MR03'],
+    ['delete', '/api/sono/2026-11-20'],
+    ['delete', '/api/hidratacao/2026-11-20'],
+    ['delete', '/api/humor/2026-11-20'],
+    ['delete', '/api/medicamentos/qualquer'],
+    ['delete', '/api/push/inscricao'],
+  ];
+
+  for (const [metodo, rota] of PROTEGIDAS) {
+    it(`${metodo.toUpperCase()} ${rota} responde 401 sem sessão`, async () => {
+      const resposta = await request(app)[metodo](rota);
+
+      expect(resposta.status).toBe(401);
+      expect(resposta.body.erro).toBe('Faça login para continuar.');
+    });
+  }
+
+  it('não bloqueia o endpoint de saúde, de que o monitor externo depende', async () => {
+    const resposta = await request(app).get('/api/saude');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.status).toBe('ok');
+  });
+
+  it('não bloqueia a página, senão a tela de login não carregaria', async () => {
+    const resposta = await request(app).get('/');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers['content-type']).toContain('text/html');
+  });
+
+  it('não bloqueia os módulos do frontend', async () => {
+    const resposta = await request(app).get('/app/calculos.js');
+
+    expect(resposta.status).toBe(200);
+  });
+
+  it('aceita a rota protegida quando a sessão é válida', async () => {
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    const login = await request(app).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    const resposta = await request(app).get('/api/sono')
+      .set('Cookie', cookieDaResposta(login).split(';')[0]);
+
+    expect(resposta.status).toBe(200);
+  });
+});

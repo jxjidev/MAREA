@@ -85,7 +85,7 @@ export function rotaDeRemocao(app, caminho, remover) {
     }
 
     try {
-      const removidos = await remover(dia);
+      const removidos = await remover(dia, req.usuarioId);
 
       if (removidos === 0) {
         return res.status(404).json({ erro: 'Nenhum registro nesta data.' });
@@ -96,6 +96,26 @@ export function rotaDeRemocao(app, caminho, remover) {
       return res.status(400).json({ erro: erro.message });
     }
   });
+}
+
+export const ROTAS_PUBLICAS = [
+  '/api/saude',
+  '/api/auth/registro',
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/auth/eu',
+];
+
+export function exigirSessao(req, res, next) {
+  if (!req.path.startsWith('/api/') || ROTAS_PUBLICAS.includes(req.path)) {
+    return next();
+  }
+
+  if (!req.usuarioId) {
+    return res.status(401).json({ erro: 'Faça login para continuar.' });
+  }
+
+  return next();
 }
 
 export function tratadorDeErro(erro, req, res, next) {
@@ -142,6 +162,8 @@ export function criarApp() {
 
     return next();
   });
+
+  app.use(exigirSessao);
 
   app.use((req, res, next) => {
     if (req.path.endsWith('.test.js')) {
@@ -251,7 +273,8 @@ export function criarApp() {
     }
 
     try {
-      const registro = await registrarSono({ dataReferencia, horaDormir, horaAcordar });
+      const registro = await registrarSono(
+        { dataReferencia, horaDormir, horaAcordar }, req.usuarioId);
       return res.status(201).json(registro);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -259,7 +282,7 @@ export function criarApp() {
   });
 
   app.get('/api/sono', async (req, res) => {
-    return res.json(await listarSono());
+    return res.json(await listarSono(30, req.usuarioId));
   });
 
   app.post('/api/hidratacao', async (req, res) => {
@@ -270,7 +293,7 @@ export function criarApp() {
     }
 
     try {
-      const registro = await registrarHidratacao({ dataReferencia, quantidadeMl });
+      const registro = await registrarHidratacao({ dataReferencia, quantidadeMl }, req.usuarioId);
       return res.status(201).json(registro);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -278,7 +301,7 @@ export function criarApp() {
   });
 
   app.get('/api/hidratacao', async (req, res) => {
-    return res.json(await listarHidratacao());
+    return res.json(await listarHidratacao(30, req.usuarioId));
   });
 
   app.post('/api/humor', async (req, res) => {
@@ -289,7 +312,8 @@ export function criarApp() {
     }
 
     try {
-      const registro = await registrarHumor({ dataReferencia, nivel, observacao });
+      const registro = await registrarHumor(
+        { dataReferencia, nivel, observacao }, req.usuarioId);
       return res.status(201).json(registro);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -297,14 +321,15 @@ export function criarApp() {
   });
 
   app.get('/api/humor', async (req, res) => {
-    return res.json(await listarHumor());
+    return res.json(await listarHumor(30, req.usuarioId));
   });
 
   app.post('/api/medicamentos', async (req, res) => {
     const { nome, dose, horarioPrevisto } = req.body;
 
     try {
-      const medicamento = await cadastrarMedicamento({ nome, dose, horarioPrevisto });
+      const medicamento = await cadastrarMedicamento(
+        { nome, dose, horarioPrevisto }, req.usuarioId);
       return res.status(201).json(medicamento);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -312,7 +337,7 @@ export function criarApp() {
   });
 
   app.get('/api/medicamentos', async (req, res) => {
-    return res.json(await listarMedicamentos());
+    return res.json(await listarMedicamentos(req.usuarioId));
   });
 
   app.post('/api/medicacao', async (req, res) => {
@@ -323,7 +348,8 @@ export function criarApp() {
     }
 
     try {
-      const registro = await registrarMedicacao({ dataReferencia, medicamentoId, tomado, horario });
+      const registro = await registrarMedicacao(
+        { dataReferencia, medicamentoId, tomado, horario }, req.usuarioId);
       return res.status(201).json(registro);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -331,19 +357,19 @@ export function criarApp() {
   });
 
   app.get('/api/medicacao', async (req, res) => {
-    return res.json(await listarMedicacao());
+    return res.json(await listarMedicacao(30, req.usuarioId));
   });
 
   app.get('/api/alertas', async (req, res) => {
     try {
       const [registros, salvas] = await Promise.all([
-        carregarRegistrosParaRegras(),
-        carregarConfiguracoes(),
+        carregarRegistrosParaRegras(req.usuarioId),
+        carregarConfiguracoes(req.usuarioId),
       ]);
       const { limiares, desligadas } = mesclarConfiguracoes(salvas);
       const alertas = avaliarRegras({ registros, hoje: new Date(), limiares, desligadas });
 
-      await anotarSinalizacoes(alertas.map((alerta) => alerta.codigo));
+      await anotarSinalizacoes(alertas.map((alerta) => alerta.codigo), req.usuarioId);
 
       return res.json(alertas);
     } catch (erro) {
@@ -369,7 +395,8 @@ export function criarApp() {
     }
 
     try {
-      await salvarInscricao({ endpoint, p256dh: keys.p256dh, auth: keys.auth });
+      await salvarInscricao(
+        { endpoint, p256dh: keys.p256dh, auth: keys.auth }, req.usuarioId);
       return res.status(201).json({ inscrito: true });
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -384,7 +411,7 @@ export function criarApp() {
     }
 
     try {
-      const removidas = await removerInscricao(endpoint);
+      const removidas = await removerInscricao(endpoint, req.usuarioId);
 
       if (removidas === 0) {
         return res.status(404).json({ erro: 'Inscrição não encontrada.' });
@@ -402,7 +429,7 @@ export function criarApp() {
 
   app.get('/api/notificacoes', async (req, res) => {
     try {
-      const notificacoes = await listarNotificacoes(LIMITE_HISTORICO);
+      const notificacoes = await listarNotificacoes(LIMITE_HISTORICO, req.usuarioId);
 
       return res.json({
         naoLidas: contarNaoLidas(notificacoes),
@@ -415,7 +442,7 @@ export function criarApp() {
 
   app.post('/api/notificacoes/lidas', async (req, res) => {
     try {
-      const marcadas = await marcarNotificacoesLidas();
+      const marcadas = await marcarNotificacoesLidas(req.usuarioId);
       return res.json({ marcadas });
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
@@ -424,7 +451,7 @@ export function criarApp() {
 
   app.get('/api/regras', async (req, res) => {
     try {
-      const salvas = await carregarConfiguracoes();
+      const salvas = await carregarConfiguracoes(req.usuarioId);
       return res.json(descreverRegras(salvas));
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
@@ -434,8 +461,8 @@ export function criarApp() {
   app.get('/api/regras/sugestoes', async (req, res) => {
     try {
       const [registros, salvas] = await Promise.all([
-        carregarRegistrosParaRegras(),
-        carregarConfiguracoes(),
+        carregarRegistrosParaRegras(req.usuarioId),
+        carregarConfiguracoes(req.usuarioId),
       ]);
 
       const { limiares } = mesclarConfiguracoes(salvas);
@@ -461,8 +488,8 @@ export function criarApp() {
     }
 
     try {
-      await salvarConfiguracao({ regraCodigo: codigo, ativa, limiar });
-      const salvas = await carregarConfiguracoes();
+      await salvarConfiguracao({ regraCodigo: codigo, ativa, limiar }, req.usuarioId);
+      const salvas = await carregarConfiguracoes(req.usuarioId);
       return res.json(descreverRegras(salvas).find((r) => r.codigo === codigo));
     } catch (erro) {
       return res.status(500).json({ erro: erro.message });
@@ -471,7 +498,7 @@ export function criarApp() {
 
   app.get('/api/relatorio/:mes', async (req, res) => {
     try {
-      const registros = await carregarMes(req.params.mes);
+      const registros = await carregarMes(req.params.mes, req.usuarioId);
       return res.json(resumirMes(registros, req.params.mes));
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -483,7 +510,7 @@ export function criarApp() {
     let resumo;
 
     try {
-      registros = await carregarMes(req.params.mes);
+      registros = await carregarMes(req.params.mes, req.usuarioId);
       resumo = resumirMes(registros, req.params.mes);
     } catch (erro) {
       return res.status(400).json({ erro: erro.message });
@@ -508,7 +535,7 @@ export function criarApp() {
 
   app.delete('/api/medicamentos/:id', async (req, res) => {
     try {
-      const desativados = await desativarMedicamento(req.params.id);
+      const desativados = await desativarMedicamento(req.params.id, req.usuarioId);
 
       if (desativados === 0) {
         return res.status(404).json({ erro: 'Medicamento não encontrado.' });

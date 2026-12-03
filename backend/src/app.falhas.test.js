@@ -48,12 +48,28 @@ vi.mock('./dados/usuarios.js', () => {
 });
 
 const { anotarSinalizacoes, criarApp, tratadorDeErro } = await import('./app.js');
+const { NOME_DO_COOKIE, gerarToken } = await import('./dominio/sessao.js');
+
+const SEGREDO_DE_TESTE = 'segredo-de-teste-com-mais-de-32-caracteres';
+
+process.env.JWT_SEGREDO = SEGREDO_DE_TESTE;
+
+const COOKIE_DA_SESSAO = `${NOME_DO_COOKIE}=${gerarToken('usuario-demo', SEGREDO_DE_TESTE)}`;
+
+function comSessao(alvo) {
+  return {
+    get: (url) => request(alvo).get(url).set('Cookie', COOKIE_DA_SESSAO),
+    post: (url) => request(alvo).post(url).set('Cookie', COOKIE_DA_SESSAO),
+    put: (url) => request(alvo).put(url).set('Cookie', COOKIE_DA_SESSAO),
+    delete: (url) => request(alvo).delete(url).set('Cookie', COOKIE_DA_SESSAO),
+  };
+}
 
 const app = criarApp();
 
 describe('a API com o banco de dados indisponível', () => {
   it('o endpoint de saúde continua respondendo', async () => {
-    const resposta = await request(app).get('/api/saude');
+    const resposta = await comSessao(app).get('/api/saude');
 
     expect(resposta.status).toBe(200);
     expect(resposta.body.status).toBe('ok');
@@ -69,7 +85,7 @@ describe('a API com o banco de dados indisponível', () => {
 
   for (const [rota, corpo] of escritas) {
     it(`POST ${rota} responde 400 com mensagem em JSON`, async () => {
-      const resposta = await request(app).post(rota).send(corpo);
+      const resposta = await comSessao(app).post(rota).send(corpo);
 
       expect(resposta.status).toBe(400);
       expect(resposta.body.erro).toBeTypeOf('string');
@@ -86,7 +102,7 @@ describe('a API com o banco de dados indisponível', () => {
 
   for (const rota of leituras) {
     it(`GET ${rota} responde 500 em JSON, não em HTML`, async () => {
-      const resposta = await request(app).get(rota);
+      const resposta = await comSessao(app).get(rota);
 
       expect(resposta.status).toBe(500);
       expect(resposta.headers['content-type']).toMatch(/application\/json/);
@@ -94,7 +110,7 @@ describe('a API com o banco de dados indisponível', () => {
     });
 
     it(`GET ${rota} não revela detalhes internos da falha`, async () => {
-      const resposta = await request(app).get(rota);
+      const resposta = await comSessao(app).get(rota);
 
       expect(resposta.text).not.toContain('5432');
       expect(resposta.text).not.toContain('at Layer');
@@ -102,21 +118,21 @@ describe('a API com o banco de dados indisponível', () => {
   }
 
   it('GET /api/alertas responde 500 e não finge que não há alertas', async () => {
-    const resposta = await request(app).get('/api/alertas');
+    const resposta = await comSessao(app).get('/api/alertas');
 
     expect(resposta.status).toBe(500);
     expect(Array.isArray(resposta.body)).toBe(false);
   });
 
   it('GET /api/regras responde 500', async () => {
-    const resposta = await request(app).get('/api/regras');
+    const resposta = await comSessao(app).get('/api/regras');
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBeTypeOf('string');
   });
 
   it('PUT /api/regras/:codigo responde 500 quando não consegue salvar', async () => {
-    const resposta = await request(app)
+    const resposta = await comSessao(app)
       .put('/api/regras/MR01')
       .send({ ativa: true, limiar: { dias: 4 } });
 
@@ -124,13 +140,13 @@ describe('a API com o banco de dados indisponível', () => {
   });
 
   it('PUT /api/regras/:codigo valida antes de tocar no banco', async () => {
-    const semAtiva = await request(app)
+    const semAtiva = await comSessao(app)
       .put('/api/regras/MR01')
       .send({ limiar: { dias: 4 } });
 
     expect(semAtiva.status).toBe(400);
 
-    const limiarRuim = await request(app)
+    const limiarRuim = await comSessao(app)
       .put('/api/regras/MR01')
       .send({ ativa: true, limiar: { dias: 0 } });
 
@@ -138,14 +154,14 @@ describe('a API com o banco de dados indisponível', () => {
   });
 
   it('GET /api/relatorio/:mes responde 400', async () => {
-    const resposta = await request(app).get('/api/relatorio/2026-11');
+    const resposta = await comSessao(app).get('/api/relatorio/2026-11');
 
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toBeTypeOf('string');
   });
 
   it('GET /api/relatorio/:mes/pdf responde 400 em JSON, não em PDF truncado', async () => {
-    const resposta = await request(app).get('/api/relatorio/2026-11/pdf');
+    const resposta = await comSessao(app).get('/api/relatorio/2026-11/pdf');
 
     expect(resposta.status).toBe(400);
     expect(resposta.headers['content-type']).toMatch(/application\/json/);
@@ -178,13 +194,13 @@ describe('tratadorDeErro', () => {
 
 describe('os arquivos de teste servidos em public', () => {
   it('não ficam acessíveis pela internet', async () => {
-    const resposta = await request(app).get('/app/calculos.test.js');
+    const resposta = await comSessao(app).get('/app/calculos.test.js');
 
     expect(resposta.status).toBe(404);
   });
 
   it('não bloqueiam o arquivo que de fato roda no navegador', async () => {
-    const resposta = await request(app).get('/app/calculos.js');
+    const resposta = await comSessao(app).get('/app/calculos.js');
 
     expect(resposta.status).not.toBe(404);
   });
@@ -195,14 +211,14 @@ describe('remoção de registro com o banco de dados indisponível', () => {
 
   for (const rota of rotas) {
     it(`DELETE ${rota}/:dia recusa data fora do formato antes de tocar no banco`, async () => {
-      const resposta = await request(app).delete(`${rota}/02-12-2026`);
+      const resposta = await comSessao(app).delete(`${rota}/02-12-2026`);
 
       expect(resposta.status).toBe(400);
       expect(resposta.body.erro).toContain('AAAA-MM-DD');
     });
 
     it(`DELETE ${rota}/:dia responde 400 quando a remoção falha`, async () => {
-      const resposta = await request(app).delete(`${rota}/2026-12-02`);
+      const resposta = await comSessao(app).delete(`${rota}/2026-12-02`);
 
       expect(resposta.status).toBe(400);
       expect(resposta.body.erro).toBeTypeOf('string');
@@ -210,7 +226,7 @@ describe('remoção de registro com o banco de dados indisponível', () => {
   }
 
   it('DELETE /api/medicamentos/:id responde 400 quando a desativação falha', async () => {
-    const resposta = await request(app).delete('/api/medicamentos/qualquer');
+    const resposta = await comSessao(app).delete('/api/medicamentos/qualquer');
 
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toBeTypeOf('string');
@@ -219,14 +235,14 @@ describe('remoção de registro com o banco de dados indisponível', () => {
 
 describe('histórico de sinalizações com o banco de dados indisponível', () => {
   it('GET /api/notificacoes responde 500', async () => {
-    const resposta = await request(app).get('/api/notificacoes');
+    const resposta = await comSessao(app).get('/api/notificacoes');
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBeTypeOf('string');
   });
 
   it('POST /api/notificacoes/lidas responde 500', async () => {
-    const resposta = await request(app).post('/api/notificacoes/lidas');
+    const resposta = await comSessao(app).post('/api/notificacoes/lidas');
 
     expect(resposta.status).toBe(500);
   });
@@ -238,7 +254,7 @@ describe('histórico de sinalizações com o banco de dados indisponível', () =
 
 describe('métricas com o banco de dados indisponível', () => {
   it('continuam respondendo, que é justamente quando mais importam', async () => {
-    const resposta = await request(app).get('/api/metricas');
+    const resposta = await comSessao(app).get('/api/metricas');
 
     expect(resposta.status).toBe(200);
     expect(resposta.body).toHaveProperty('requisicoes');
@@ -247,9 +263,9 @@ describe('métricas com o banco de dados indisponível', () => {
   });
 
   it('registram os erros de servidor dos endpoints que falharam', async () => {
-    await request(app).get('/api/alertas');
+    await comSessao(app).get('/api/alertas');
 
-    const resposta = await request(app).get('/api/metricas');
+    const resposta = await comSessao(app).get('/api/metricas');
     const alertas = resposta.body.rotas.find((r) => r.rota === 'GET /api/alertas');
 
     expect(alertas).toBeDefined();
@@ -264,14 +280,14 @@ describe('inscrição de lembretes com o banco de dados indisponível', () => {
   };
 
   it('POST responde 400 quando não consegue salvar', async () => {
-    const resposta = await request(app).post('/api/push/inscricao').send(ASSINATURA);
+    const resposta = await comSessao(app).post('/api/push/inscricao').send(ASSINATURA);
 
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toBeTypeOf('string');
   });
 
   it('DELETE responde 400 quando não consegue remover', async () => {
-    const resposta = await request(app)
+    const resposta = await comSessao(app)
       .delete('/api/push/inscricao')
       .send({ endpoint: ASSINATURA.endpoint });
 
@@ -281,7 +297,7 @@ describe('inscrição de lembretes com o banco de dados indisponível', () => {
 
 describe('sugestão de limiar com o banco de dados indisponível', () => {
   it('GET /api/regras/sugestoes responde 500', async () => {
-    const resposta = await request(app).get('/api/regras/sugestoes');
+    const resposta = await comSessao(app).get('/api/regras/sugestoes');
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBeTypeOf('string');
@@ -292,7 +308,7 @@ describe('autenticação com o banco de dados indisponível', () => {
   const CONTA = { email: 'joji@marea.app', senha: 'senha-de-teste' };
 
   it('POST /api/auth/registro responde 500 sem vazar o endereço do banco', async () => {
-    const resposta = await request(app).post('/api/auth/registro').send(CONTA);
+    const resposta = await comSessao(app).post('/api/auth/registro').send(CONTA);
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBe('Erro interno no servidor.');
@@ -300,9 +316,7 @@ describe('autenticação com o banco de dados indisponível', () => {
   });
 
   it('POST /api/auth/login responde 500 sem vazar o endereço do banco', async () => {
-    vi.stubEnv('JWT_SEGREDO', 'x'.repeat(32));
-
-    const resposta = await request(app).post('/api/auth/login').send(CONTA);
+    const resposta = await comSessao(app).post('/api/auth/login').send(CONTA);
 
     expect(resposta.status).toBe(500);
     expect(resposta.body.erro).toBe('Erro interno no servidor.');
@@ -312,7 +326,7 @@ describe('autenticação com o banco de dados indisponível', () => {
   });
 
   it('POST /api/auth/logout continua respondendo 204', async () => {
-    const resposta = await request(app).post('/api/auth/logout');
+    const resposta = await comSessao(app).post('/api/auth/logout');
 
     expect(resposta.status).toBe(204);
   });
