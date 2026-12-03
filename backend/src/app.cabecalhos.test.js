@@ -98,6 +98,16 @@ describe('cabeçalhos de segurança', () => {
     expect(POLITICA_DE_CONTEUDO['style-src']).toContain("'unsafe-inline'");
   });
 
+  it('serve a página inicial, protegida, sem exigir login', async () => {
+    const resposta = await request(app).get('/');
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.text).toContain('<!DOCTYPE html>');
+    expect(resposta.headers['content-security-policy'])
+      .toContain("default-src 'self'");
+    expect(resposta.headers['strict-transport-security']).toBeDefined();
+  });
+
   it('protege também os arquivos estáticos, não só a API', async () => {
     const resposta = await request(app).get('/app/calculos.js');
 
