@@ -22,6 +22,7 @@ const AREIA = '#9C6219';
 const MARGEM = 56;
 const LARGURA_UTIL = 595.28 - MARGEM * 2;
 const ALTURA_DO_GRAFICO = 110;
+const RAIO_DO_PONTO = 3;
 
 function titulo(doc, texto) {
   doc.moveDown(1.1);
@@ -75,13 +76,18 @@ function graficoDeSono(doc, noites) {
   doc.moveTo(MARGEM + 10, ySeisHoras).lineTo(MARGEM + LARGURA_UTIL - 10, ySeisHoras)
     .lineWidth(0.8).dash(3, { space: 3 }).strokeColor(AREIA).stroke().undash();
 
-  doc.moveTo(xDe(0), alturaDe(duracoes[0]));
+  if (noites.length === 1) {
+    doc.circle(xDe(0), alturaDe(duracoes[0]), RAIO_DO_PONTO)
+      .fillColor(AZUL).fill();
+  } else {
+    doc.moveTo(xDe(0), alturaDe(duracoes[0]));
 
-  for (let i = 1; i < noites.length; i += 1) {
-    doc.lineTo(xDe(i), alturaDe(duracoes[i]));
+    for (let i = 1; i < noites.length; i += 1) {
+      doc.lineTo(xDe(i), alturaDe(duracoes[i]));
+    }
+
+    doc.lineWidth(1.4).strokeColor(AZUL).stroke();
   }
-
-  doc.lineWidth(1.4).strokeColor(AZUL).stroke();
 
   doc.fillColor(TINTA_2).fontSize(8).font('Helvetica')
     .text('linha tracejada: 6 h', MARGEM, base + 4, {

@@ -35,7 +35,7 @@ function trechosDeTexto(conteudo) {
     .join('');
 }
 
-function textoDoPdf(bytes) {
+function conteudoInflado(bytes) {
   const pedacos = [];
   let cursor = 0;
 
@@ -68,7 +68,19 @@ function textoDoPdf(bytes) {
     cursor = fim + FECHA.length;
   }
 
-  return trechosDeTexto(pedacos.join('\n'));
+  return pedacos.join('\n');
+}
+
+function textoDoPdf(bytes) {
+  return trechosDeTexto(conteudoInflado(bytes));
+}
+
+function desenho(bytes) {
+  const conteudo = conteudoInflado(bytes);
+  const operador = (letra) =>
+    (conteudo.match(new RegExp(`(?:^|\\s)${letra}(?=\\s|$)`, 'g')) || []).length;
+
+  return { curvas: operador('c'), preenchimentos: operador('f') };
 }
 
 function humorVazio() {
@@ -162,6 +174,17 @@ describe('gerarPdf', () => {
 
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect(bytes.length).toBeGreaterThan(1000);
+  });
+
+  it('marca a noite única no gráfico em vez de deixá-lo em branco', async () => {
+    const comUma = desenho(await coletar(gerarPdf(MES_DE_UMA_NOITE, [
+      { data: '2026-03-04', duracaoMin: 420 },
+    ])));
+
+    const semNenhuma = desenho(await coletar(gerarPdf(MES_DE_UMA_NOITE, [])));
+
+    expect(comUma.curvas).toBeGreaterThan(semNenhuma.curvas);
+    expect(comUma.preenchimentos).toBeGreaterThan(semNenhuma.preenchimentos);
   });
 
   it('o mês vazio e o mês cheio produzem documentos diferentes', async () => {
