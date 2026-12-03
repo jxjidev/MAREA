@@ -46,17 +46,17 @@ describe('Repositório de registros', () => {
       dataReferencia: '2026-11-10',
       horaDormir: '23:00',
       horaAcordar: '07:00',
-    });
+    }, USUARIO_DEMO);
 
     expect(registro.duracaoMin).toBe(480);
     expect(registro.usuarioId).toBe(USUARIO_DEMO);
   });
 
   it('atualiza o registro de sono em vez de duplicar na mesma data', async () => {
-    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '23:00', horaAcordar: '07:00' });
-    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '00:00', horaAcordar: '06:00' });
+    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '23:00', horaAcordar: '07:00' }, USUARIO_DEMO);
+    await registrarSono({ dataReferencia: '2026-11-11', horaDormir: '00:00', horaAcordar: '06:00' }, USUARIO_DEMO);
 
-    const lista = await listarSono();
+    const lista = await listarSono(30, USUARIO_DEMO);
     const doDia = lista.filter((r) => r.dataReferencia.toISOString().startsWith('2026-11-11'));
 
     expect(doDia).toHaveLength(1);
@@ -65,29 +65,29 @@ describe('Repositório de registros', () => {
 
   it('rejeita horário inválido ao registrar sono', async () => {
     await expect(
-      registrarSono({ dataReferencia: '2026-11-12', horaDormir: '25:00', horaAcordar: '07:00' }),
+      registrarSono({ dataReferencia: '2026-11-12', horaDormir: '25:00', horaAcordar: '07:00' }, USUARIO_DEMO),
     ).rejects.toThrow();
   });
 
   it('grava e lista hidratação', async () => {
-    await registrarHidratacao({ dataReferencia: '2026-11-10', quantidadeMl: 1800 });
+    await registrarHidratacao({ dataReferencia: '2026-11-10', quantidadeMl: 1800 }, USUARIO_DEMO);
 
-    const lista = await listarHidratacao();
+    const lista = await listarHidratacao(30, USUARIO_DEMO);
 
     expect(lista.some((r) => r.quantidadeMl === 1800)).toBe(true);
   });
 
   it('grava e lista humor', async () => {
-    await registrarHumor({ dataReferencia: '2026-11-10', nivel: 4, observacao: 'teste' });
+    await registrarHumor({ dataReferencia: '2026-11-10', nivel: 4, observacao: 'teste' }, USUARIO_DEMO);
 
-    const lista = await listarHumor();
+    const lista = await listarHumor(30, USUARIO_DEMO);
 
     expect(lista.some((r) => r.nivel === 4)).toBe(true);
   });
 
   it('rejeita nível de humor fora da escala', async () => {
     await expect(
-      registrarHumor({ dataReferencia: '2026-11-13', nivel: 9 }),
+      registrarHumor({ dataReferencia: '2026-11-13', nivel: 9 }, USUARIO_DEMO),
     ).rejects.toThrow();
   });
 
@@ -96,55 +96,55 @@ describe('Repositório de registros', () => {
       nome: 'Lítio',
       dose: '300mg',
       horarioPrevisto: '08:00',
-    });
+    }, USUARIO_DEMO);
 
     expect(medicamento.nome).toBe('Lítio');
     expect(medicamento.ativo).toBe(true);
   });
 
   it('usa valores padrão quando dose e horário não são informados', async () => {
-    const medicamento = await cadastrarMedicamento({ nome: 'Sem detalhes' });
+    const medicamento = await cadastrarMedicamento({ nome: 'Sem detalhes' }, USUARIO_DEMO);
 
     expect(medicamento.dose).toBe('');
     expect(medicamento.horarioPrevisto).toBe('08:00');
   });
 
   it('rejeita medicamento sem nome', async () => {
-    await expect(cadastrarMedicamento({ nome: '   ' })).rejects.toThrow();
+    await expect(cadastrarMedicamento({ nome: '   ' }, USUARIO_DEMO)).rejects.toThrow();
   });
 
   it('registra se a medicação foi tomada', async () => {
-    const medicamento = await cadastrarMedicamento({ nome: 'Quetiapina', dose: '25mg' });
+    const medicamento = await cadastrarMedicamento({ nome: 'Quetiapina', dose: '25mg' }, USUARIO_DEMO);
 
     const registro = await registrarMedicacao({
       dataReferencia: '2026-11-10',
       medicamentoId: medicamento.id,
       tomado: false,
-    });
+    }, USUARIO_DEMO);
 
     expect(registro.tomado).toBe(false);
 
-    const lista = await listarMedicacao();
+    const lista = await listarMedicacao(30, USUARIO_DEMO);
     expect(lista.some((r) => r.medicamentoId === medicamento.id)).toBe(true);
   });
 
   it('rejeita registro de medicação sem informar se foi tomada', async () => {
-    const medicamento = await cadastrarMedicamento({ nome: 'Teste' });
+    const medicamento = await cadastrarMedicamento({ nome: 'Teste' }, USUARIO_DEMO);
 
     await expect(
-      registrarMedicacao({ dataReferencia: '2026-11-10', medicamentoId: medicamento.id }),
+      registrarMedicacao({ dataReferencia: '2026-11-10', medicamentoId: medicamento.id }, USUARIO_DEMO),
     ).rejects.toThrow();
   });
 
   it('lista apenas os medicamentos ativos', async () => {
-    const lista = await listarMedicamentos();
+    const lista = await listarMedicamentos(USUARIO_DEMO);
 
     expect(Array.isArray(lista)).toBe(true);
     expect(lista.every((m) => m.ativo === true)).toBe(true);
   });
 
   it('carrega os registros no formato que as regras esperam', async () => {
-    const registros = await carregarRegistrosParaRegras();
+    const registros = await carregarRegistrosParaRegras(USUARIO_DEMO);
 
     expect(Array.isArray(registros.sono)).toBe(true);
     expect(Array.isArray(registros.humor)).toBe(true);
@@ -161,23 +161,23 @@ describe('Repositório de registros', () => {
 
     await prisma.inscricaoPush.deleteMany({ where: { endpoint } });
 
-    await salvarInscricao({ endpoint, p256dh: 'chave', auth: 'segredo' });
+    await salvarInscricao({ endpoint, p256dh: 'chave', auth: 'segredo' }, USUARIO_DEMO);
 
-    const inscricoes = await listarInscricoes();
+    const inscricoes = await listarInscricoes(USUARIO_DEMO);
     const guardada = inscricoes.find((i) => i.endpoint === endpoint);
 
     expect(guardada).toBeDefined();
     expect(guardada.p256dh).toBe('chave');
     expect(guardada.auth).toBe('segredo');
 
-    await salvarInscricao({ endpoint, p256dh: 'outra', auth: 'outro' });
+    await salvarInscricao({ endpoint, p256dh: 'outra', auth: 'outro' }, USUARIO_DEMO);
 
-    const depois = await listarInscricoes();
+    const depois = await listarInscricoes(USUARIO_DEMO);
     expect(depois.filter((i) => i.endpoint === endpoint)).toHaveLength(1);
     expect(depois.find((i) => i.endpoint === endpoint).p256dh).toBe('outra');
 
-    expect(await removerInscricao(endpoint)).toBe(1);
-    expect(await removerInscricao(endpoint)).toBe(0);
+    expect(await removerInscricao(endpoint, USUARIO_DEMO)).toBe(1);
+    expect(await removerInscricao(endpoint, USUARIO_DEMO)).toBe(0);
   });
 
   describe('isolamento entre contas', () => {
@@ -204,7 +204,7 @@ describe('Repositório de registros', () => {
     });
 
     it('não mistura registros de sono entre contas', async () => {
-      await registrarSono({ dataReferencia: DIA, horaDormir: '23:00', horaAcordar: '07:00' });
+      await registrarSono({ dataReferencia: DIA, horaDormir: '23:00', horaAcordar: '07:00' }, USUARIO_DEMO);
       await registrarSono(
         { dataReferencia: DIA, horaDormir: '01:00', horaAcordar: '05:00' }, OUTRA_CONTA);
 
@@ -235,7 +235,7 @@ describe('Repositório de registros', () => {
     });
 
     it('recusa dose em medicamento que pertence a outra conta', async () => {
-      const meu = await cadastrarMedicamento({ nome: 'Somente meu', dose: '1 mg' });
+      const meu = await cadastrarMedicamento({ nome: 'Somente meu', dose: '1 mg' }, USUARIO_DEMO);
 
       await expect(registrarMedicacao(
         { dataReferencia: DIA, medicamentoId: meu.id, tomado: true }, OUTRA_CONTA),
@@ -247,7 +247,16 @@ describe('Repositório de registros', () => {
         dataReferencia: DIA,
         medicamentoId: '00000000-0000-0000-0000-0000000000ff',
         tomado: true,
-      })).rejects.toThrow('Medicamento não encontrado.');
+      }, USUARIO_DEMO)).rejects.toThrow('Medicamento não encontrado.');
+    });
+
+    it('recusa a operação quando a conta não é informada', async () => {
+      const semConta = 'identificador do usuário';
+
+      await expect(listarSono(30, undefined)).rejects.toThrow(semConta);
+      await expect(listarMedicamentos(undefined)).rejects.toThrow(semConta);
+      await expect(carregarRegistrosParaRegras(undefined))
+        .rejects.toThrow(semConta);
     });
   });
 });

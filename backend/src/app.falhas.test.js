@@ -248,7 +248,8 @@ describe('histórico de sinalizações com o banco de dados indisponível', () =
   });
 
   it('a falha ao anotar não derruba a avaliação das regras', async () => {
-    await expect(anotarSinalizacoes(['MR03'])).resolves.toBe(0);
+    await expect(anotarSinalizacoes(['MR03'], 'usuario-demo'))
+      .resolves.toBe(0);
   });
 });
 

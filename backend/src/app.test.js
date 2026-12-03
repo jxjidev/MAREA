@@ -357,16 +357,16 @@ describe('histórico de sinalizações', () => {
   });
 
   it('grava uma linha por regra por dia, por mais que seja chamado', async () => {
-    expect(await anotarSinalizacoes(['MR03', 'MR04'])).toBe(2);
-    expect(await anotarSinalizacoes(['MR03', 'MR04'])).toBe(0);
-    expect(await anotarSinalizacoes(['MR03', 'MR01'])).toBe(1);
+    expect(await anotarSinalizacoes(['MR03', 'MR04'], USUARIO_DEMO)).toBe(2);
+    expect(await anotarSinalizacoes(['MR03', 'MR04'], USUARIO_DEMO)).toBe(0);
+    expect(await anotarSinalizacoes(['MR03', 'MR01'], USUARIO_DEMO)).toBe(1);
 
     const total = await prisma.notificacao.count({ where: { usuarioId: USUARIO_DEMO } });
     expect(total).toBe(3);
   });
 
   it('não grava nada quando nenhuma regra dispara', async () => {
-    expect(await anotarSinalizacoes([])).toBe(0);
+    expect(await anotarSinalizacoes([], USUARIO_DEMO)).toBe(0);
   });
 
   it('lista o histórico agrupado por dia com a contagem de não lidas', async () => {

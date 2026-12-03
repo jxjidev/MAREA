@@ -37,6 +37,7 @@ import {
 } from './dominio/notificacao.js';
 import { diaValido, resumirMes } from './dominio/relatorio.js';
 import { sugestoes } from './dominio/base.js';
+import { exigirUsuario } from './dominio/usuario.js';
 import { gerarPdf } from './dominio/pdf.js';
 import {
   descreverRegras,
@@ -72,6 +73,8 @@ import {
 } from './dados/usuarios.js';
 
 export async function anotarSinalizacoes(codigos, usuarioId) {
+  exigirUsuario(usuarioId);
+
   try {
     const jaHoje = await codigosNotificadosHoje(new Date(), usuarioId);
     return await gravarNotificacoes(aRegistrar(codigos, jaHoje), usuarioId);

@@ -1,10 +1,13 @@
 import { prisma } from './prisma.js';
 import { calcularDuracaoMin } from '../dominio/regras/sono.js';
+import { exigirUsuario } from '../dominio/usuario.js';
 
 export const USUARIO_DEMO = '00000000-0000-0000-0000-000000000001';
 
 export async function registrarSono(
-  { dataReferencia, horaDormir, horaAcordar }, usuarioId = USUARIO_DEMO) {
+  { dataReferencia, horaDormir, horaAcordar }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const duracaoMin = calcularDuracaoMin(horaDormir, horaAcordar);
   const data = new Date(`${dataReferencia}T00:00:00Z`);
 
@@ -15,7 +18,9 @@ export async function registrarSono(
   });
 }
 
-export async function listarSono(limite = 30, usuarioId = USUARIO_DEMO) {
+export async function listarSono(limite = 30, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.registroSono.findMany({
     where: { usuarioId },
     orderBy: { dataReferencia: 'desc' },
@@ -24,7 +29,9 @@ export async function listarSono(limite = 30, usuarioId = USUARIO_DEMO) {
 }
 
 export async function registrarHidratacao(
-  { dataReferencia, quantidadeMl }, usuarioId = USUARIO_DEMO) {
+  { dataReferencia, quantidadeMl }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const data = new Date(`${dataReferencia}T00:00:00Z`);
 
   return prisma.registroHidratacao.upsert({
@@ -34,7 +41,9 @@ export async function registrarHidratacao(
   });
 }
 
-export async function listarHidratacao(limite = 30, usuarioId = USUARIO_DEMO) {
+export async function listarHidratacao(limite = 30, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.registroHidratacao.findMany({
     where: { usuarioId },
     orderBy: { dataReferencia: 'desc' },
@@ -43,7 +52,9 @@ export async function listarHidratacao(limite = 30, usuarioId = USUARIO_DEMO) {
 }
 
 export async function registrarHumor(
-  { dataReferencia, nivel, observacao }, usuarioId = USUARIO_DEMO) {
+  { dataReferencia, nivel, observacao }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const data = new Date(`${dataReferencia}T00:00:00Z`);
 
   if (!Number.isInteger(nivel) || nivel < 1 || nivel > 5) {
@@ -57,7 +68,9 @@ export async function registrarHumor(
   });
 }
 
-export async function listarHumor(limite = 30, usuarioId = USUARIO_DEMO) {
+export async function listarHumor(limite = 30, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.registroHumor.findMany({
     where: { usuarioId },
     orderBy: { dataReferencia: 'desc' },
@@ -66,7 +79,9 @@ export async function listarHumor(limite = 30, usuarioId = USUARIO_DEMO) {
 }
 
 export async function cadastrarMedicamento(
-  { nome, dose, horarioPrevisto }, usuarioId = USUARIO_DEMO) {
+  { nome, dose, horarioPrevisto }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   if (!nome || nome.trim().length === 0) {
     throw new Error('Informe o nome do medicamento.');
   }
@@ -82,7 +97,9 @@ export async function cadastrarMedicamento(
   });
 }
 
-export async function listarMedicamentos(usuarioId = USUARIO_DEMO) {
+export async function listarMedicamentos(usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.medicamento.findMany({
     where: { usuarioId, ativo: true },
     orderBy: { horarioPrevisto: 'asc' },
@@ -90,7 +107,9 @@ export async function listarMedicamentos(usuarioId = USUARIO_DEMO) {
 }
 
 export async function registrarMedicacao(
-  { dataReferencia, medicamentoId, tomado, horario }, usuarioId = USUARIO_DEMO) {
+  { dataReferencia, medicamentoId, tomado, horario }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const data = new Date(`${dataReferencia}T00:00:00Z`);
 
   if (typeof tomado !== 'boolean') {
@@ -119,7 +138,9 @@ export async function registrarMedicacao(
   });
 }
 
-export async function listarMedicacao(limite = 30, usuarioId = USUARIO_DEMO) {
+export async function listarMedicacao(limite = 30, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.registroMedicacao.findMany({
     where: { usuarioId },
     orderBy: { dataReferencia: 'desc' },
@@ -128,7 +149,9 @@ export async function listarMedicacao(limite = 30, usuarioId = USUARIO_DEMO) {
   });
 }
 
-export async function carregarRegistrosParaRegras(usuarioId = USUARIO_DEMO) {
+export async function carregarRegistrosParaRegras(usuarioId) {
+  exigirUsuario(usuarioId);
+
   const [sono, humor, medicacao, hidratacao] = await Promise.all([
     prisma.registroSono.findMany({
       where: { usuarioId },
@@ -180,7 +203,9 @@ function limitesDoMes(mes) {
   };
 }
 
-export async function carregarMes(mes, usuarioId = USUARIO_DEMO) {
+export async function carregarMes(mes, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { primeiroDia, primeiroDoSeguinte } = limitesDoMes(mes);
 
   const periodo = {
@@ -207,14 +232,18 @@ export async function carregarMes(mes, usuarioId = USUARIO_DEMO) {
   };
 }
 
-export async function carregarConfiguracoes(usuarioId = USUARIO_DEMO) {
+export async function carregarConfiguracoes(usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.configuracaoRegra.findMany({
     where: { usuarioId },
   });
 }
 
 export async function salvarConfiguracao(
-  { regraCodigo, ativa, limiar }, usuarioId = USUARIO_DEMO) {
+  { regraCodigo, ativa, limiar }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.configuracaoRegra.upsert({
     where: { usuarioId_regraCodigo: { usuarioId, regraCodigo } },
     update: { ativa, limiar },
@@ -229,28 +258,36 @@ function naData(dataReferencia, usuarioId) {
   };
 }
 
-export async function removerSono(dataReferencia, usuarioId = USUARIO_DEMO) {
+export async function removerSono(dataReferencia, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.registroSono.deleteMany({
     where: naData(dataReferencia, usuarioId),
   });
   return count;
 }
 
-export async function removerHidratacao(dataReferencia, usuarioId = USUARIO_DEMO) {
+export async function removerHidratacao(dataReferencia, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.registroHidratacao.deleteMany({
     where: naData(dataReferencia, usuarioId),
   });
   return count;
 }
 
-export async function removerHumor(dataReferencia, usuarioId = USUARIO_DEMO) {
+export async function removerHumor(dataReferencia, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.registroHumor.deleteMany({
     where: naData(dataReferencia, usuarioId),
   });
   return count;
 }
 
-export async function desativarMedicamento(id, usuarioId = USUARIO_DEMO) {
+export async function desativarMedicamento(id, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.medicamento.updateMany({
     where: { id, usuarioId, ativo: true },
     data: { ativo: false },
@@ -258,7 +295,9 @@ export async function desativarMedicamento(id, usuarioId = USUARIO_DEMO) {
   return count;
 }
 
-export async function codigosNotificadosHoje(agora = new Date(), usuarioId = USUARIO_DEMO) {
+export async function codigosNotificadosHoje(agora = new Date(), usuarioId) {
+  exigirUsuario(usuarioId);
+
   const inicio = new Date(Date.UTC(
     agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
 
@@ -270,7 +309,9 @@ export async function codigosNotificadosHoje(agora = new Date(), usuarioId = USU
   return registros.map((registro) => registro.regraCodigo);
 }
 
-export async function gravarNotificacoes(codigos, usuarioId = USUARIO_DEMO) {
+export async function gravarNotificacoes(codigos, usuarioId) {
+  exigirUsuario(usuarioId);
+
   if (codigos.length === 0) {
     return 0;
   }
@@ -282,7 +323,9 @@ export async function gravarNotificacoes(codigos, usuarioId = USUARIO_DEMO) {
   return count;
 }
 
-export async function listarNotificacoes(limite, usuarioId = USUARIO_DEMO) {
+export async function listarNotificacoes(limite, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.notificacao.findMany({
     where: { usuarioId },
     orderBy: { geradaEm: 'desc' },
@@ -290,7 +333,9 @@ export async function listarNotificacoes(limite, usuarioId = USUARIO_DEMO) {
   });
 }
 
-export async function marcarNotificacoesLidas(usuarioId = USUARIO_DEMO) {
+export async function marcarNotificacoesLidas(usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.notificacao.updateMany({
     where: { usuarioId, lida: false },
     data: { lida: true },
@@ -299,7 +344,9 @@ export async function marcarNotificacoesLidas(usuarioId = USUARIO_DEMO) {
   return count;
 }
 
-export async function salvarInscricao({ endpoint, p256dh, auth }, usuarioId = USUARIO_DEMO) {
+export async function salvarInscricao({ endpoint, p256dh, auth }, usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.inscricaoPush.upsert({
     where: { endpoint },
     update: { p256dh, auth, usuarioId },
@@ -307,11 +354,15 @@ export async function salvarInscricao({ endpoint, p256dh, auth }, usuarioId = US
   });
 }
 
-export async function listarInscricoes(usuarioId = USUARIO_DEMO) {
+export async function listarInscricoes(usuarioId) {
+  exigirUsuario(usuarioId);
+
   return prisma.inscricaoPush.findMany({ where: { usuarioId } });
 }
 
-export async function removerInscricao(endpoint, usuarioId = USUARIO_DEMO) {
+export async function removerInscricao(endpoint, usuarioId) {
+  exigirUsuario(usuarioId);
+
   const { count } = await prisma.inscricaoPush.deleteMany({
     where: { usuarioId, endpoint },
   });

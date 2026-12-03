@@ -1,6 +1,7 @@
 import webpush from 'web-push';
 import { lembretesDevidos } from '../dominio/lembrete.js';
 import {
+  USUARIO_DEMO,
   listarInscricoes,
   listarMedicacao,
   listarMedicamentos,
@@ -10,6 +11,7 @@ import {
 export const INTERVALO_MIN = 15;
 export const CONTATO_PADRAO = 'mailto:contato@marea.app';
 export const MORTAS = [404, 410];
+export const CONTA_DOS_LEMBRETES = USUARIO_DEMO;
 
 export function chavePublica() {
   return process.env.VAPID_PUBLICA || null;
@@ -48,7 +50,7 @@ export async function despachar({
   lembretes,
   inscricoes,
   enviar = enviarComWebPush,
-  descartar = removerInscricao,
+  descartar = (endpoint) => removerInscricao(endpoint, CONTA_DOS_LEMBRETES),
 }) {
   const mortas = new Set();
   let enviados = 0;
@@ -79,9 +81,9 @@ export async function despachar({
 
 export async function rodarLembretes({ agora = new Date(), enviar, descartar } = {}) {
   const [medicamentos, registros, inscricoes] = await Promise.all([
-    listarMedicamentos(),
-    listarMedicacao(),
-    listarInscricoes(),
+    listarMedicamentos(CONTA_DOS_LEMBRETES),
+    listarMedicacao(30, CONTA_DOS_LEMBRETES),
+    listarInscricoes(CONTA_DOS_LEMBRETES),
   ]);
 
   const lembretes = lembretesDevidos({

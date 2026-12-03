@@ -15,19 +15,32 @@ const medicamentos = [];
 const medicacao = [];
 const inscricoes = [];
 const removidas = [];
+const contas = [];
 
 vi.mock('../dados/registros.js', () => ({
-  listarMedicamentos: async () => medicamentos,
-  listarMedicacao: async () => medicacao,
-  listarInscricoes: async () => inscricoes,
-  removerInscricao: async (endpoint) => {
+  USUARIO_DEMO: 'usuario-demo',
+  listarMedicamentos: async (usuarioId) => {
+    contas.push(usuarioId);
+    return medicamentos;
+  },
+  listarMedicacao: async (limite, usuarioId) => {
+    contas.push(usuarioId);
+    return medicacao;
+  },
+  listarInscricoes: async (usuarioId) => {
+    contas.push(usuarioId);
+    return inscricoes;
+  },
+  removerInscricao: async (endpoint, usuarioId) => {
     removidas.push(endpoint);
+    contas.push(usuarioId);
     return 1;
   },
 }));
 
 const webpush = (await import('web-push')).default;
 const {
+  CONTA_DOS_LEMBRETES,
   CONTATO_PADRAO,
   INTERVALO_MIN,
   chavePublica,
@@ -47,7 +60,7 @@ function limpar(lista) {
 }
 
 beforeEach(() => {
-  [enviadas, removidas, medicamentos, medicacao, inscricoes].forEach(limpar);
+  [enviadas, removidas, contas, medicamentos, medicacao, inscricoes].forEach(limpar);
   vi.clearAllMocks();
 });
 
@@ -238,6 +251,15 @@ describe('rodarLembretes', () => {
     const resultado = await rodarLembretes({ agora: asOito });
 
     expect(resultado.lembretes).toBe(0);
+  });
+
+  it('consulta somente a conta de demonstração', async () => {
+    medicamentos.push({ id: 'm1', nome: 'Lítio', dose: '300 mg', horarioPrevisto: '08:00' });
+
+    await rodarLembretes({ agora: asOito });
+
+    expect(contas).toEqual(
+      [CONTA_DOS_LEMBRETES, CONTA_DOS_LEMBRETES, CONTA_DOS_LEMBRETES]);
   });
 
   it('o intervalo do agendador e a janela do lembrete são o mesmo número', () => {

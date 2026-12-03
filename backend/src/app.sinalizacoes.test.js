@@ -86,11 +86,12 @@ describe('persistência das sinalizações por conta', () => {
     expect(agora).toBeInstanceOf(Date);
   });
 
-  it('sem usuário informado, recai no padrão da camada de dados', async () => {
-    await anotarSinalizacoes(['MR03']);
+  it('sem usuário informado, recusa em vez de recair num padrão', async () => {
+    await expect(anotarSinalizacoes(['MR03']))
+      .rejects.toThrow('identificador do usuário');
 
-    expect(espioes.codigosNotificadosHoje.mock.calls[0][1]).toBeUndefined();
-    expect(espioes.gravarNotificacoes.mock.calls[0][1]).toBeUndefined();
+    expect(espioes.codigosNotificadosHoje).not.toHaveBeenCalled();
+    expect(espioes.gravarNotificacoes).not.toHaveBeenCalled();
   });
 
   it('o segredo de sessão usado no teste tem o tamanho exigido', () => {
