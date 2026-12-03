@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import { MINIMO_DO_SEGREDO, NOME_DO_COOKIE } from './dominio/sessao.js';
 import { gerarHash } from './dominio/senha.js';
+import { LIMITE_POR_CONTA } from './dominio/tentativas.js';
 
 const SEGREDO = 'x'.repeat(MINIMO_DO_SEGREDO);
 const ID_DO_USUARIO = '11111111-1111-1111-1111-111111111111';
@@ -71,7 +72,7 @@ vi.mock('./dados/usuarios.js', () => ({
   },
 }));
 
-const { criarApp } = await import('./app.js');
+const { contaPublica, criarApp } = await import('./app.js');
 
 const app = criarApp();
 
@@ -376,5 +377,114 @@ describe('proteção das rotas de dados', () => {
       .set('Cookie', cookieDaResposta(login).split(';')[0]);
 
     expect(resposta.status).toBe(200);
+  });
+});
+
+describe('limite de tentativas no login', () => {
+  async function errar(alvo, vezes) {
+    for (let i = 0; i < vezes; i += 1) {
+      await request(alvo).post('/api/auth/login')
+        .send({ email: EMAIL, senha: 'errada' });
+    }
+  }
+
+  it('devolve 429 com Retry-After depois de muitas falhas', async () => {
+    const protegido = criarApp();
+
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    await errar(protegido, LIMITE_POR_CONTA);
+
+    const resposta = await request(protegido).post('/api/auth/login')
+      .send({ email: EMAIL, senha: 'errada' });
+
+    expect(resposta.status).toBe(429);
+    expect(Number(resposta.headers['retry-after'])).toBeGreaterThan(0);
+    expect(resposta.body.erro).toContain('Tente de novo');
+  });
+
+  it('bloqueia também quem acerta a senha depois de estourar o limite', async () => {
+    const protegido = criarApp();
+
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    await errar(protegido, LIMITE_POR_CONTA);
+
+    const resposta = await request(protegido).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(resposta.status).toBe(429);
+  });
+
+  it('o acerto antes do limite zera a contagem', async () => {
+    const protegido = criarApp();
+
+    banco.porEmail = { id: ID_DO_USUARIO, email: EMAIL, senhaHash: await gerarHash(SENHA) };
+
+    await errar(protegido, LIMITE_POR_CONTA - 1);
+
+    const acerto = await request(protegido).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(acerto.status).toBe(200);
+
+    await errar(protegido, LIMITE_POR_CONTA - 1);
+
+    const depois = await request(protegido).post('/api/auth/login')
+      .send({ email: EMAIL, senha: SENHA });
+
+    expect(depois.status).toBe(200);
+  });
+
+  it('conta e-mail inexistente igual, para não revelar quais contas existem', async () => {
+    const protegido = criarApp();
+
+    banco.porEmail = null;
+
+    for (let i = 0; i < LIMITE_POR_CONTA; i += 1) {
+      await request(protegido).post('/api/auth/login')
+        .send({ email: 'ninguem@marea.app', senha: 'errada' });
+    }
+
+    const resposta = await request(protegido).post('/api/auth/login')
+      .send({ email: 'ninguem@marea.app', senha: 'errada' });
+
+    expect(resposta.status).toBe(429);
+  });
+
+  it('não bloqueia a conta pública configurada', async () => {
+    vi.stubEnv('CONTA_PUBLICA', 'Demo@Marea.App');
+
+    const publico = criarApp();
+
+    banco.porEmail = { id: ID_DO_USUARIO, email: 'demo@marea.app',
+      senhaHash: await gerarHash(SENHA) };
+
+    for (let i = 0; i < LIMITE_POR_CONTA + 2; i += 1) {
+      await request(publico).post('/api/auth/login')
+        .send({ email: 'demo@marea.app', senha: 'errada' });
+    }
+
+    const resposta = await request(publico).post('/api/auth/login')
+      .send({ email: 'demo@marea.app', senha: SENHA });
+
+    expect(resposta.status).toBe(200);
+
+    vi.unstubAllEnvs();
+    vi.stubEnv('JWT_SEGREDO', SEGREDO);
+  });
+
+  it('lê a conta pública do ambiente, normalizada', () => {
+    vi.stubEnv('CONTA_PUBLICA', '  Demo@Marea.App ');
+    expect(contaPublica()).toBe('demo@marea.app');
+
+    vi.stubEnv('CONTA_PUBLICA', '   ');
+    expect(contaPublica()).toBe(null);
+
+    vi.stubEnv('CONTA_PUBLICA', undefined);
+    expect(contaPublica()).toBe(null);
+
+    vi.unstubAllEnvs();
+    vi.stubEnv('JWT_SEGREDO', SEGREDO);
   });
 });

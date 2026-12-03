@@ -61,6 +61,9 @@ import {
   segredoDaSessao,
 } from './dominio/sessao.js';
 import {
+  criarControleDeTentativas,
+} from './dominio/tentativas.js';
+import {
   CONFLITO_DE_UNICIDADE,
   buscarUsuarioPorEmail,
   buscarUsuarioPorId,
@@ -126,10 +129,21 @@ export function tratadorDeErro(erro, req, res, next) {
   return res.status(500).json({ erro: 'Erro interno no servidor.' });
 }
 
+export function contaPublica() {
+  const configurada = process.env.CONTA_PUBLICA;
+
+  return typeof configurada === 'string' && configurada.trim() !== ''
+    ? normalizarEmail(configurada)
+    : null;
+}
+
 export function criarApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.use(express.json());
+
+  const tentativas = criarControleDeTentativas({ contaPublica: contaPublica() });
 
   const coletor = criarColetor();
   const ligadoEm = Date.now();
@@ -222,15 +236,30 @@ export function criarApp() {
       return res.status(400).json({ erro: 'Informe e-mail e senha.' });
     }
 
+    const identificacao = { conta: normalizarEmail(email), origem: req.ip };
+    const espera = tentativas.esperaDe(identificacao);
+
+    if (espera > 0) {
+      res.setHeader('Retry-After', String(espera));
+
+      return res.status(429).json({
+        erro: 'Muitas tentativas de entrada. Tente de novo mais tarde.',
+      });
+    }
+
     try {
-      const usuario = await buscarUsuarioPorEmail(normalizarEmail(email));
+      const usuario = await buscarUsuarioPorEmail(identificacao.conta);
 
       const hash = usuario === null ? HASH_DE_COMPARACAO : usuario.senhaHash;
       const confere = await conferirSenha(senha, hash) && usuario !== null;
 
       if (!confere) {
+        tentativas.registrarFalha(identificacao);
+
         return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
       }
+
+      tentativas.registrarAcerto(identificacao);
 
       res.cookie(NOME_DO_COOKIE, gerarToken(usuario.id, segredo),
         opcoesDoCookie(conexaoSegura(req)));
