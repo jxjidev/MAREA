@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import {
   registrarSono,
   listarSono,
@@ -121,9 +122,45 @@ export function exigirSessao(req, res, next) {
   return next();
 }
 
+export const DIAS_DE_HSTS = 30;
+
+export const POLITICA_DE_CONTEUDO = {
+  'default-src': ["'self'"],
+  'base-uri': ["'self'"],
+  'form-action': ["'self'"],
+  'frame-ancestors': ["'none'"],
+  'object-src': ["'none'"],
+  'img-src': ["'self'", 'data:'],
+  'font-src': ["'self'"],
+  'connect-src': ["'self'"],
+  'manifest-src': ["'self'"],
+  'worker-src': ["'self'"],
+  'script-src': ["'self'", "'unsafe-inline'"],
+  'style-src': ["'self'", "'unsafe-inline'"],
+};
+
+export function protecoesDeCabecalho() {
+  return helmet({
+    contentSecurityPolicy: { directives: POLITICA_DE_CONTEUDO },
+    hsts: {
+      maxAge: DIAS_DE_HSTS * 24 * 60 * 60,
+      includeSubDomains: false,
+      preload: false,
+    },
+    referrerPolicy: { policy: 'same-origin' },
+    crossOriginEmbedderPolicy: false,
+  });
+}
+
 export function tratadorDeErro(erro, req, res, next) {
   if (res.headersSent) {
     return next(erro);
+  }
+
+  const status = Number(erro.status || erro.statusCode);
+
+  if (Number.isInteger(status) && status >= 400 && status < 500) {
+    return res.status(status).json({ erro: 'Requisição inválida.' });
   }
 
   return res.status(500).json({ erro: 'Erro interno no servidor.' });
@@ -141,6 +178,8 @@ export function criarApp() {
   const app = express();
 
   app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(protecoesDeCabecalho());
   app.use(express.json());
 
   const tentativas = criarControleDeTentativas({ contaPublica: contaPublica() });
