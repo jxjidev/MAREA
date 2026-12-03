@@ -500,7 +500,7 @@ Os três níveis são apresentados a seguir, acompanhados da descrição textual
 
 - **Atores:** Usuário (pessoa com TB). O profissional de saúde é destinatário externo do relatório, não usuário do sistema.
 - **Sistema:** MAREA.
-- **Sistemas externos:** navegador do usuário (Service Worker, armazenamento local, API de notificações); serviço de e-mail transacional para recuperação de senha.
+- **Sistemas externos:** navegador do usuário (Service Worker, armazenamento local, API de notificações); serviço de push do navegador, usado pelos lembretes do RF10; serviço de e-mail transacional para recuperação de senha (previsto, não implementado: a autenticação do RNF05 está em operação, mas a recuperação de senha depende deste serviço e fica como trabalho futuro).
 - **Fluxo de valor:** o usuário registra a rotina → o sistema processa, armazena e avalia regras → devolve notificações, gráficos e relatório mensal → o usuário compartilha o relatório com o profissional por meio externo.
 
 **Nível 2: Containers**
