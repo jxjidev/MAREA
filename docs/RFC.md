@@ -442,21 +442,49 @@ assinalada como dependente para não sugerir funcionalidade existente.
 
 ### 4.4 Feedback Inicial de Usuários
 
-Não houve coleta de feedback de usuários até o fechamento desta versão.
+**Como foi feito.** Em 3 de dezembro de 2026 o instrumento do Apêndice C foi
+aplicado a quatro participantes. Cada um recebeu, por aplicativo de mensagens,
+o endereço da aplicação em produção e uma página com oito tarefas e o
+questionário. A aplicação foi remota e sem acompanhamento: os participantes
+executaram as tarefas no próprio celular, no horário que quiseram, e devolveram
+o bloco de respostas gerado pela página.
 
-O instrumento de coleta está definido e pronto no Apêndice C: o System
-Usability Scale de dez itens, na forma em que seria aplicado, acompanhado das
-perguntas abertas de contexto. É esse o instrumento previsto na §3 para aferir
-os indicadores K4, K5 e K10.
+Os participantes foram instruídos a criar conta com endereço de e-mail inventado
+e a registrar apenas valores fictícios de sono, hidratação, humor e medicação.
+Nenhum dado de saúde de nenhuma pessoa foi coletado neste trabalho.
 
-A ausência de coleta decorre do prazo de entrega, que não deixou janela para
-recrutamento, aplicação e apuração. Em consequência, o K10 permanece declarado
-como não aferido na §9.4, e as personas da §2.1 permanecem declaradas como
-hipóteses de trabalho, e não como perfis validados por pesquisa.
+**Resultado quantitativo.** Os escores SUS individuais foram 85,0, 87,5, 95,0 e
+100,0, com média de 91,9 e amplitude de 15 pontos. Os quatro ficam acima da meta
+de 68 definida na §3. A dispersão pequena indica que as quatro pessoas tiveram
+impressões semelhantes da interface.
 
-A aplicação do instrumento é o primeiro item de continuidade do trabalho.
-Nenhum dado de usabilidade foi estimado ou substituído por aproximação: onde
-não houve medição, a RFC registra que não houve.
+**Resultado qualitativo.** O achado mais relevante não está no escore. Um
+participante que atribuiu 95,0 de usabilidade respondeu que não usaria a
+aplicação diariamente, justificando que provavelmente esqueceria. Outro
+respondeu que usaria, descrevendo-a como um bom método para seguir uma rotina
+saudável. O contraste expõe uma distinção que o SUS não mede: a facilidade de
+uso da interface e a adesão ao registro diário são problemas diferentes, e o
+valor do MAREA depende do segundo. É esse o problema que o RF10, os lembretes de
+medicação por notificação, procura atacar, e a resposta obtida reforça a
+prioridade desse requisito.
+
+A aplicação do instrumento também produziu dois achados técnicos. Um participante
+relatou uma falha ao salvar um registro de sono, que não foi reproduzida pelo
+autor e não corresponde a nenhum erro de servidor nas métricas do período; fica
+registrada sem explicação. E o relatório em PDF gerado por um participante
+revelou que o gráfico de sono ficava em branco quando havia uma única noite
+registrada, porque o traçado exigia dois pontos; o defeito foi corrigido no
+mesmo dia, com teste de regressão.
+
+**Limitações.** A amostra é de conveniência, composta por conhecidos do autor,
+e nenhum participante tem diagnóstico de transtorno bipolar. Amostras assim
+tendem a pontuação mais alta do que a população geral, por proximidade com quem
+conduz o teste. Quatro participantes bastam para expor barreiras grosseiras de
+interface, mas não sustentam inferência estatística nem representatividade.
+
+Em consequência, este resultado afere o K10 como medida de usabilidade da
+interface e não substitui a pesquisa com o público-alvo prevista na §1.2. As
+personas da §2.1 permanecem declaradas como hipóteses de trabalho.
 
 ---
 
@@ -737,7 +765,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 
 | KPI | Meta | Aferido |
 |---|---|---|
-| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 434 testes, distribuídos em 25 arquivos |
+| K1: Cobertura de testes, backend | ≥ 75% | Atendido; 100% de linhas, ramos, funções e instruções em 435 testes, distribuídos em 25 arquivos |
 | K2: Cobertura de testes, frontend | ≥ 25% | Atendido; 100% de linhas, ramos, funções e instruções em `public/app/calculos.js`, em 63 testes |
 | K3: Tempo de resposta da API (p95) | < 300 ms | Atendido; 49,5 ms em amostra de 106 requisições medidas em produção, sem erro de servidor. A rota mais lenta é `GET /api/relatorio/:mes/pdf`, com p95 de 103,6 ms. Medido por `GET /api/metricas` (RNF11) |
 | K4: Tempo para concluir um registro | < 30 s | Atendido na única medição realizada: 24 s para um registro de sono, contra a meta de 30 s. Medição do autor, n = 1. A margem é estreita e uma medição isolada não sustenta afirmação de atendimento consistente; o teste cronometrado com usuários previsto na §3 não foi realizado |
@@ -746,7 +774,7 @@ isso exista, a falha explícita é preferível ao dado possivelmente desatualiza
 | K7: Lighthouse PWA | ≥ 90 | Atendido; 100 na auditoria PWA, com 96 de desempenho, 100 de acessibilidade e 100 de boas práticas |
 | K8: Issues críticas na análise estática | 0 | Atendido; o Quality Gate do SonarCloud aprova o código novo com classificação A em segurança e em confiabilidade. Permanecem 27 issues de severidade baixa, de convenção de nomenclatura e de estilo, que não afetam as classificações |
 | K9: Disponibilidade | ≥ 99% | Atendido no período observado: 100%, sem incidente, entre 2 de dezembro de 2026 às 14h19 e 3 de dezembro de 2026 às 8h41, o que corresponde a 18 h 22 min e cerca de 220 verificações, uma a cada 5 minutos. A aferição usa observador externo, porque um verificador hospedado na própria instância não registraria a indisponibilidade dela: o monitor é o UptimeRobot, consultando `GET /api/saude` a partir da América do Norte. A janela é curta e não sustenta afirmação sobre disponibilidade de longo prazo. O tempo de resposta observado pelo monitor, 617 ms em média, inclui rede e TLS entre continentes e não é comparável ao K3, que mede o processamento dentro do servidor |
-| K10: SUS | ≥ 68 | Não aferido; o teste de usabilidade não foi realizado. O instrumento de coleta está pronto no Apêndice C e a justificativa está na §4.4 |
+| K10: SUS | ≥ 68 | Atendido na amostra avaliada: média de 91,9 pontos entre 4 participantes, com valores de 85,0 a 100,0, coletados em 3 de dezembro de 2026 pelo instrumento do Apêndice C. A amostra é de conveniência, sem participantes do público-alvo, e o valor indica ausência de barreiras graves na interface, não satisfação medida com representatividade; ver §4.4 |
 
 ### 9.5 Requisitos não funcionais pendentes
 
