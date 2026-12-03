@@ -435,10 +435,10 @@ Sequência: acesso → cadastro → primeiro registro → visualização do hist
 O diagrama percorre o caminho completo, do primeiro acesso à entrega do relatório
 ao profissional de saúde. A interface de cada etapa está nas figuras da §4.2.
 
-A etapa de cadastro depende da autenticação (RNF05), não implementada nesta
-entrega. A aplicação opera hoje com um usuário único de demonstração e o acesso
-leva direto à tela inicial. A etapa consta no diagrama por ser a prevista, e está
-assinalada como dependente para não sugerir funcionalidade existente.
+A etapa de cadastro está implementada (RNF05). O acesso exige login e cada conta
+enxerga apenas os próprios registros. Permanece disponível uma conta de
+demonstração, de senha pública por projeto, para que a avaliação percorra a
+aplicação sem cadastro prévio.
 
 ### 4.4 Feedback Inicial de Usuários
 
@@ -512,8 +512,8 @@ Os três níveis são apresentados a seguir, acompanhados da descrição textual
 | Aplicação Web (PWA) | JavaScript (ES Modules), sem framework | Interface mobile-first, Service Worker, manifest e tema |
 | API | Node.js + Express | Regras de negócio, persistência, motor de regras |
 | Banco de dados | PostgreSQL + Prisma ORM | Persistência dos registros e das configurações |
-| Proxy reverso | Nginx | Terminação TLS e encaminhamento para a API |
-| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos (não implementado, §9) |
+| Proxy reverso | Nginx | Terminação TLS e encaminhamento de toda a aplicação para a API, de modo que os cabeçalhos de segurança alcancem também a página |
+| Serviço de relatório | Biblioteca de geração de PDF | Composição do relatório mensal com gráficos vetoriais de sono e de humor |
 
 Comunicação entre a PWA e a API por JSON sobre HTTPS.
 
@@ -615,6 +615,8 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 **Compartilhamento.** Não há compartilhamento automático com terceiros. O envio do relatório mensal a um profissional de saúde é ação deliberada do usuário, realizada por meio externo ao sistema.
 
 **Direitos do titular.** Acesso aos próprios dados, correção de registros (RF05), portabilidade por meio da exportação em PDF (RF12) e eliminação definitiva mediante solicitação de exclusão da conta (RF16, RN08).
+
+**Eliminação.** A exclusão é executada pelo próprio titular, na tela de Perfil, e não depende de atendimento manual. É definitiva e não há exclusão lógica: o registro do usuário é removido e, por `ON DELETE CASCADE` nas nove chaves estrangeiras que apontam para ele, todas as linhas dependentes desaparecem na mesma transação do banco. Dois testes automatizados sustentam a afirmação: um cria uma conta com dados nas nove tabelas, executa a exclusão e exige contagem zero em cada uma; o outro varre o catálogo do PostgreSQL e falha caso qualquer chave estrangeira que aponte para `usuario` deixe de apagar em cascata, de modo que uma tabela futura sem cascata seja detectada sem depender de alguém lembrar.
 
 **Minimização.** Não são coletados nome civil, CPF, telefone, geolocalização ou quaisquer dados não essenciais à finalidade declarada.
 
@@ -721,7 +723,7 @@ identificados como tal; nenhum foi retirado do escopo da RFC.
 | RF13 | Não implementado | Ver §9.3 |
 | RF14 | Não implementado | Decorrente do RF13 |
 | RF15 | Implementado | Manifest, ícones e Service Worker; instalável em Android e iOS |
-| RF16 | Não implementado | |
+| RF16 | Implementado | `DELETE /api/auth/conta` remove a conta e, por `ON DELETE CASCADE`, todos os registros de sono, hidratação, humor, medicamentos, doses, configurações de regras, notificações, relatórios e inscrições de push, em uma única transação. A rota exige a senha no corpo mesmo com sessão ativa, por ser a única operação irreversível do sistema: a senha protege contra acionamento acidental e contra requisição forjada de outro site, não contra quem já detém o cookie. A conta de demonstração é recusada, porque sua senha é pública por projeto. Não há exclusão lógica |
 
 **Sobre a sugestão de limiar do RF09.** A sugestão usa a mediana das noites
 registradas, exige no mínimo 10 noites e nunca fica abaixo do limiar padrão nem do valor
@@ -818,14 +820,12 @@ foi implementada.
 
 ### 9.6 Próximas etapas, por ordem de dependência
 
-1. Exclusão de todos os dados a pedido do usuário (RF16), que as contas tornam
-   possível.
-2. Lembretes de medicação para as demais contas, hoje restritos à conta de
+1. Lembretes de medicação para as demais contas, hoje restritos à conta de
    demonstração.
-3. Notificação das sinalizações do motor fora da aplicação, reusando o envio já
+2. Notificação das sinalizações do motor fora da aplicação, reusando o envio já
    implementado no RF10, e avaliação das regras pelo próprio agendador em vez de
    pela leitura de `GET /api/alertas`. Completa o RF08.
-4. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
+3. Fila de escrita offline com resolução de conflitos (RF13, RF14); ver §9.3.
 
 ---
 
