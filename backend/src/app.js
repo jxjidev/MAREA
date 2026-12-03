@@ -161,6 +161,7 @@ export const POLITICA_DE_CONTEUDO = {
   'manifest-src': ["'self'"],
   'worker-src': ["'self'"],
   'script-src': ["'self'", "'unsafe-inline'"],
+  'script-src-attr': ["'unsafe-inline'"],
   'style-src': ["'self'", "'unsafe-inline'"],
 };
 

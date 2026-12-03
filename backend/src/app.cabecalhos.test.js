@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { DIAS_DE_HSTS, POLITICA_DE_CONTEUDO } from './app.js';
 
@@ -96,6 +97,21 @@ describe('cabeçalhos de segurança', () => {
   it('a política declara explicitamente que ainda aceita código embutido', () => {
     expect(POLITICA_DE_CONTEUDO['script-src']).toContain("'unsafe-inline'");
     expect(POLITICA_DE_CONTEUDO['style-src']).toContain("'unsafe-inline'");
+  });
+
+  it('não bloqueia os atributos onclick da página', async () => {
+    const resposta = await request(app).get('/api/saude');
+    const politica = resposta.headers['content-security-policy'];
+
+    expect(politica).toContain("script-src-attr 'unsafe-inline'");
+    expect(politica).not.toContain("script-src-attr 'none'");
+  });
+
+  it('a página usa atributos de evento, que a política precisa permitir', () => {
+    const pagina = readFileSync('public/index.html', 'utf-8');
+
+    expect(pagina).toContain('onclick=');
+    expect(POLITICA_DE_CONTEUDO['script-src-attr']).toContain("'unsafe-inline'");
   });
 
   it('serve a página inicial, protegida, sem exigir login', async () => {
