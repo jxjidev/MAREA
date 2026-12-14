@@ -2,33 +2,22 @@ sequenceDiagram
     actor U as Usuário
     participant PWA as Aplicação PWA
     participant SW as Service Worker
-    participant DB as IndexedDB
     participant API as API (Node/Express)
     participant PG as PostgreSQL
 
     U->>PWA: Informa o registro
-    PWA->>PWA: Valida os dados
-    PWA->>DB: Persiste o registro
-    DB-->>PWA: Confirma persistência
-    PWA-->>U: Exibe confirmação imediata
+    PWA->>PWA: Valida os dados no navegador
+    PWA->>API: POST da variável, com cookie de sessão e token CSRF
+    API->>API: Identifica o usuário pela sessão (RN01)
+    API->>PG: Grava, substituindo o registro do dia (RN02)
+    PG-->>API: Confirma a gravação
+    API-->>PWA: 201 Created
+    PWA-->>U: Exibe a confirmação
+    PWA->>API: GET /api/alertas
+    API->>PG: Lê os registros e os limiares do usuário
+    API->>API: Executa o motor de regras
+    API->>PG: Anota as sinalizações ainda não anotadas hoje (RN06)
+    API-->>PWA: Lista de alertas
+    PWA-->>U: Exibe o quadro de atenção
 
-    alt Com conexão
-        PWA->>API: POST /registros
-        API->>API: Autentica e autoriza (RN01)
-        API->>PG: Grava o registro
-        PG-->>API: Confirma gravação
-        API->>API: Executa o motor de regras
-        API-->>PWA: 201 Created + alertas gerados
-        PWA->>DB: Marca como sincronizado
-        PWA-->>U: Exibe notificação, se houver
-    else Sem conexão
-        PWA->>DB: Marca como pendente
-        PWA->>SW: Registra sincronização em segundo plano
-        Note over SW: Aguarda o retorno da conexão
-        SW->>API: POST /registros (fila pendente)
-        API->>PG: Grava os registros
-        PG-->>API: Confirma gravação
-        API-->>SW: 201 Created
-        SW->>DB: Marca como sincronizado
-        SW-->>U: Notifica a sincronização concluída
-    end
+    Note over SW,PG: Sem conexão o Service Worker serve a casca do aplicativo<br/>já em cache. As respostas da API não são guardadas,<br/>e o registro exige conexão. Ver a seção 9.3 da RFC.

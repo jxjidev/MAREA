@@ -17,6 +17,7 @@ Este documento reúne todos os diagramas do projeto em um só lugar, para visual
 | Versão | Data | Alteração | Autor |
 |---|---|---|---|
 | 1.0 | 12/08/2026 | Criação dos 9 diagramas a partir da RFC v2.0 | Gabriel Costa dos Santos |
+| 1.1 | 14/12/2026 | Diagramas 02, 03, 05, 06 e 07 alinhados à implementação: remoção de React, Vite, IndexedDB, fila offline, serviço de e-mail e Prometheus; MR01 a MR06 | Gabriel Costa dos Santos |
 
 > Ao alterar um diagrama, edite o arquivo `.mmd`, regenere as imagens e registre a alteração nesta tabela.
 
@@ -38,7 +39,7 @@ Percurso do usuário entre as telas do sistema, do acesso inicial até a exporta
 **Seção da RFC:** §3.1 — Fluxo Principal do Usuário
 **Fonte:** [`02-atividades-registro.mmd`](diagramas-fonte/02-atividades-registro.mmd)
 
-Fluxo completo de um registro, da seleção da variável até a atualização do painel. Contempla a validação de entrada, a verificação da regra RN02 (registro único de sono por data), a decisão entre envio imediato e enfileiramento offline, e o acionamento do motor de regras com a supressão de notificações repetidas prevista na RN06.
+Fluxo completo de um registro, da seleção da variável até a atualização do painel. Contempla a validação no navegador, a gravação pela API com substituição do registro do dia (RN02), e o acionamento do motor de regras na consulta seguinte a `GET /api/alertas`, com a supressão de sinalizações repetidas prevista na RN06.
 
 ![Diagrama de Atividades](img/02-atividades-registro.svg)
 
@@ -49,9 +50,9 @@ Fluxo completo de um registro, da seleção da variável até a atualização do
 **Seção da RFC:** §3.1 — Fluxo Principal do Usuário
 **Fonte:** [`03-sequencia-registro.mmd`](diagramas-fonte/03-sequencia-registro.mmd)
 
-Interação entre usuário, PWA, Service Worker, IndexedDB, API e banco de dados nos dois cenários possíveis: com e sem conexão.
+Interação entre usuário, PWA, API e banco de dados em um registro diário.
 
-Observe que a confirmação ao usuário ocorre **antes** da comunicação com a API. É decisão deliberada: o registro é persistido localmente e confirmado de imediato, de modo que nunca falhe por indisponibilidade de rede. A sincronização acontece depois, de forma transparente. Corresponde ao posicionamento do sistema no teorema CAP descrito na §5.5 da RFC — disponibilidade privilegiada sobre consistência imediata.
+A RFC previa confirmar o registro localmente antes de falar com a API, com sincronização posterior. A implementação não chegou a esse ponto: o registro exige conexão, e o Service Worker guarda apenas a casca do aplicativo. O desvio está registrado na §9.3 da RFC, e a fila de escrita offline permanece como próxima etapa na §9.6.
 
 ![Diagrama de Sequência](img/03-sequencia-registro.svg)
 

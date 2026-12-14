@@ -593,7 +593,7 @@ Relacionamento predominante: `usuario` 1:N com todas as demais entidades.
 | **Consistência** | Resolução de conflitos de sincronização por data de modificação mais recente (FA03). |
 | **Resiliência** | Fila de sincronização com nova tentativa automática; degradação para modo somente leitura. |
 | **Escalabilidade** | API sem estado, permitindo replicação horizontal. |
-| **Teorema CAP** | Em cenário de partição, o sistema privilegia disponibilidade sobre consistência imediata: o registro local é sempre aceito e reconciliado depois. Trata-se de decisão adequada ao domínio, no qual perder o registro do usuário é mais grave que uma inconsistência temporária. |
+| **Teorema CAP** | Esta RFC previa privilegiar disponibilidade sobre consistência imediata, com aceite local do registro e reconciliação posterior. A implementação não chegou a esse ponto: o registro exige conexão e o Service Worker serve apenas a casca do aplicativo. O desvio está na §9.3 e a fila de escrita offline é a terceira das próximas etapas da §9.6. |
 
 ---
 

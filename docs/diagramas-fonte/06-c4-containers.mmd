@@ -1,28 +1,26 @@
 flowchart TD
     U(["<b>Usuário</b><br/><i>[Pessoa]</i>"])
 
-    subgraph MAREA["Sistema MAREA"]
-        PWA["<b>Aplicação Web (PWA)</b><br/><i>[React + Vite]</i><br/>Interface mobile-first, Service Worker,<br/>cache e fila de sincronização"]
-        LOCAL[("<b>Armazenamento local</b><br/><i>[IndexedDB]</i><br/>Registros offline e<br/>fila de pendências")]
-        API["<b>API</b><br/><i>[Node.js + Express]</i><br/>Regras de negócio, autenticação,<br/>motor de regras"]
-        PDF["<b>Gerador de relatório</b><br/><i>[Biblioteca de PDF]</i><br/>Composição do relatório<br/>mensal com gráficos"]
-        PG[("<b>Banco de dados</b><br/><i>[PostgreSQL]</i><br/>Registros e configurações")]
+    subgraph MAREA["Sistema MAREA, na instância EC2"]
+        NGX["<b>Proxy reverso</b><br/><i>[Nginx]</i><br/>Terminação TLS e<br/>encaminhamento para a API"]
+        API["<b>API e aplicação</b><br/><i>[Node.js + Express]</i><br/>Sessão, motor de regras,<br/>relatório em PDF e<br/>entrega dos arquivos da PWA"]
+        PG[("<b>Banco de dados</b><br/><i>[PostgreSQL via Prisma]</i><br/>Registros, configurações<br/>e sinalizações")]
     end
 
-    OBS["<b>Observabilidade</b><br/><i>[Prometheus + Grafana]</i>"]
+    PWA["<b>Aplicação Web (PWA)</b><br/><i>[HTML, CSS e JavaScript sem framework]</i><br/>Executa no navegador. Service Worker<br/>com cache da casca do aplicativo"]
 
-    U -->|"Acessa via HTTPS"| PWA
-    PWA -->|"Lê e grava"| LOCAL
-    PWA -->|"JSON sobre HTTPS"| API
+    OBS["<b>Disponibilidade</b><br/><i>[UptimeRobot]</i><br/>Verificação externa<br/>a cada cinco minutos"]
+
+    U -->|"Acessa via HTTPS"| NGX
+    NGX -->|"Entrega a PWA"| PWA
+    PWA -->|"JSON sobre HTTPS"| NGX
+    NGX -->|"Encaminha ao processo Node"| API
     API -->|"SQL"| PG
-    API -->|"Solicita geração"| PDF
-    PDF -->|"Retorna o PDF"| PWA
-    API -->|"Expõe métricas"| OBS
+    OBS -.->|"GET /api/saude"| NGX
 
     style PWA fill:#1168bd,color:#fff
     style API fill:#1168bd,color:#fff
-    style PDF fill:#1168bd,color:#fff
+    style NGX fill:#1168bd,color:#fff
     style PG fill:#1168bd,color:#fff
-    style LOCAL fill:#1168bd,color:#fff
     style U fill:#08427b,color:#fff
     style OBS fill:#999,color:#fff
